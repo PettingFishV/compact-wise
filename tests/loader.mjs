@@ -1,9 +1,13 @@
 /**
- * Module loader hook for tests: resolves the host-provided `typebox` package to the stub.
+ * Module loader hook for tests: resolves the host-provided packages to stubs.
  */
+const STUBS = {
+  typebox: './typebox-stub.mjs',
+  '@earendil-works/pi-ai': './pi-stub.mjs',
+  '@earendil-works/pi-coding-agent': './pi-stub.mjs',
+};
+
 export async function resolve(specifier, context, nextResolve) {
-  if (specifier === 'typebox') {
-    return { url: new URL('./typebox-stub.mjs', import.meta.url).href, shortCircuit: true };
-  }
-  return nextResolve(specifier, context);
+  const stub = STUBS[specifier];
+  return stub ? { url: new URL(stub, import.meta.url).href, shortCircuit: true } : nextResolve(specifier, context);
 }

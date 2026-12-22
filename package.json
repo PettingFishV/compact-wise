@@ -1,7 +1,7 @@
 {
   "name": "pi-self-compact",
-  "version": "0.1.0",
-  "description": "Agent-initiated compaction for Pi Coding Agent: the model picks the milestone, writes the handoff, Pi compaction runs after the turn, and work resumes by itself.",
+  "version": "0.3.0",
+  "description": "Model-judged compaction for Pi Coding Agent: when a large session goes quiet the model is asked privately whether to compact; in long tasks it calls compact_now and work resumes by itself.",
   "type": "module",
   "main": "extensions/self-compact.js",
   "files": [
@@ -36,6 +36,7 @@
     "test:e2e": "node tests/e2e/run-e2e.mjs"
   },
   "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
     "@earendil-works/pi-coding-agent": "*",
     "typebox": "*"
   }

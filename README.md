@@ -1,35 +1,11 @@
 # pi-self-compact
 
-**Pi Coding Agent 版的自研 self-compact：模型在任务节点自己决定压缩、写结构化交接单，Pi 自己的压缩引擎在轮末执行，然后自动按 next-step 续做。**
+**Pi Coding Agent 版 self-compact：插件决定什么时候问，模型决定要不要压。**
 
-与 `claude-code-self-compact`、`dsh-self-compact` 同一套设计移植到 Pi：不替换 Pi 的压缩引擎，只决定*何时*调用它（`ctx.compact({ customInstructions })`）；阈值自动压缩仍是兜底。
+- **安静压缩**：上下文过了安静线、会话安静 3 分钟后，私下问模型一次现在是否合适。答 COMPACT 就压缩，压完不发任何 prompt；答 WAIT 就不压，上下文再涨 10K 才会再问。
+- **长任务中途**：过了提醒线，在工具结果末尾加一行，请模型在下一个安全步骤调用 `compact_now`。压完自动按 `next_step` 接着做。
 
-## 工作原理
-
-```
-触发：模型自己的判断 / 节点信号 / 轮末自检 / 块首提示 / 门槛提醒
-        │
-预处理：超过节点档时先把旧的大 tool 输出在请求层剪成 stub（可选），到紧急档封锁除 compact_now 外的工具
-        │
-模型调用 compact_now(handoff)
-        │
-        ├─ 门槛（回本公式，按学到的 P）不满足 → 拒绝并报当前大小与门槛
-        │
-        ├─ 交接单写入 <dataDir>/handoff/<时间>-<节点>.md
-        ├─ 排队，工具返回 "scheduled"，本轮结束
-        │      （之后又超过 3 次工具调用 → 作废丢弃）
-agent 落定（agent_settled）且空闲
-        │
-        ├─ ctx.compact({ customInstructions: 交接单 })   ← Pi 原生压缩 + 摘要器
-        │     （strategy=handoff 时改为 session_before_compact 直接返回交接单为摘要，不调 LLM）
-        ├─ estimatedTokensAfter → 学习 P（profile.json，按项目与全局）
-        └─ sendMessage(continuation, triggerTurn)   ← 自动续接
-               language 规则 · next · standing_orders · pending · decisions · artifacts 原文
-               + skill 工作集（在用 skill 及其引用文件）
-               + 交接单路径（需要细节用 self_compact_recall 查原始历史）
-```
-
-每个步骤都记一行到 `<dataDir>/log.jsonl`（超过 2 MB 轮转为 `log.1.jsonl`）。
+压缩由 Pi 自己的引擎执行（`ctx.compact`）。Pi 的阈值压缩和溢出压缩照常运行，本插件不拦截、不推迟、不改写。与 `claude-code-self-compact` 0.17.0 同一套设计。
 
 ## 安装
 
@@ -37,59 +13,78 @@ agent 落定（agent_settled）且空闲
 pi install <clone 目录>
 ```
 
-局部开发版（本机在用）：
-
-- settings.json 的 `packages` 里写本地路径，Pi 直接从该目录加载
-- 配置写在 `~/.pi/agent/settings.json` 的 `selfCompact` 键（项目级 `.pi/settings.json` 同名键覆盖）：
+配置写在 `~/.pi/agent/settings.json` 的 `selfCompact` 键，项目级 `.pi/settings.json` 的同名键覆盖它：
 
 ```json
-{
-  "selfCompact": {
-    "language": "zh"
-  }
-}
+{ "selfCompact": { "language": "zh" } }
 ```
 
-装好或改完配置后，在当前 Pi 会话里 `/reload` 或重开 `pi` 生效；`compact_now` 会出现在工具列表里。
+装好或改完配置后 `/reload` 或重开 `pi`。
 
+## 三条线
+
+P 是一次压缩刚做完时的上下文大小。插件从压缩后的第一个请求里学到它（按项目和全局），学到之前用「系统提示词和工具 + `keepRecentTokens` + 5K 摘要」估算。
+
+| 线 | 默认 | 作用 |
+|---|---|---|
+| 下限 | P + 35K | 低于它，`compact_now` 被拒绝；用户明确要求压缩时除外 |
+| 安静线 | P + 70K | 高于它，安静后才问 |
+| 提醒线 | P + 130K | 高于它，运行中的轮次里提醒；每再涨 5% 重复一次 |
+
+安静线和提醒线最高为 Pi 自动压缩点（窗口 − `reserveTokens`）的 0.8 倍，最低为 P + 25K。
+
+### 默认值怎么来的
+
+每次请求都要按缓存读价重读整个上下文。多带 G 个 token，每次调用多花 r·G（r = 缓存读价 ÷ 输入价）；压缩一次的固定成本约为 F；每次调用增长 g。平均每次调用的成本 r·G/2 + F·g/G 在 **G = sqrt(2·F·g / r)** 时最低。
+
+Opus 5.6：r = 0.05，F ≈ 68K 输入当量（写摘要、重建缓存、私下提问），g 按 1.5K 假设，得到 G ≈ 64K，默认取 70K。
+
+Pi 能换模型，r 差别很大，所以 70K 和 130K 按当前模型的 `cost` 乘以 sqrt(0.05 / r)，限制在 0.5–1.5 倍：
+
+| r | 模型例子 | 安静 / 提醒 |
+|---|---|---|
+| 0.02 | deepseek-flash | P + 105K / 195K |
+| 0.05 | opus-5-6、gpt-6.2-sol | P + 70K / 130K |
+| 0.10 | gpt-6-sol、gemini-pro | P + 50K / 92K |
+| ≥ 0.20 | grok-4.7 | P + 35K / 65K |
+
+没有价格的模型（本地、免费、没有缓存价）用 1 倍。自己设了 `quietGainK` / `steerGainK` 就按设的值，不再缩放。
+
+小窗口（P = 30K，r = 0.05）：128K 窗口的自动压缩点是 111.6K，安静线和提醒线都落在 89K；64K 窗口的自动压缩点是 47.6K，低于 P + 25K，由 Pi 自己压。
+
+## 私下提问
+
+Pi 没有 fork 接口。插件用它公开的 `ctx.modelRegistry.streamSimple()` 重发上一轮的请求：同一个模型、系统提示词、工具、消息、思考档位和 session id，后面接上回答和问题，因此前缀命中缓存。
+
+- 问答不进会话文件，不显示，也不进后续请求。会话里只记一条用量（`self-compact-judge`，只有数字），让费用统计完整。
+- 判断标准只有一条：下一步如果只靠摘要加磁盘上的文件来做，会不会做得更差？等用户回复、后台任务在跑、剩余工作不多，都不是等待的理由；调试循环、做到一半的改动、只存在于对话里的数值或文本才是。
+- 答 COMPACT 时模型可以附最多 2,500 字符的说明，交给 Pi 的摘要器。
+- 没有明确结论或请求失败就不压。提问期间有新输入或新一轮开始，结论作废。压缩失败重试一次，不再重问。
+- 费用估算（Opus 5.6，100K 上下文）：缓存读 $0.02 + 写入 $0.0075 + 输出 $0.006，约 $0.035，思考另计。实际的 `cacheRead` 和费用记在 `log.jsonl` 的 `judge:*` 行。
+
+安静压缩之后，下一条用户消息带一行隐藏上下文：去哪里查原始历史，以及语言约定。
 
 ## 命令
 
-- `/self-compact`：显示当前状态（上下文占比、门槛 floor/node/urgent/P、是否排队中）
-- `/self-compact now [node]`：不依赖模型选工具，直接排队一次压缩（node 缺省 "manual compact"），空闲后执行并自动续接
+- `/self-compact`：当前大小和各条线
+- `/self-compact now`：立即压缩，不提问，压完不发 prompt
 
 ## 配置（全部可选）
 
 | Key | 默认 | 含义 |
 |---|---|---|
-| `enabled` | `true` | `false`：工具仍在，但每个调用都被拒 |
-| `language` | `en` | `zh` = 中文工具说明、拒绝理由、提醒与续接 |
-| `floorCalls` | `20` | 回本门槛：在这次数调用内回本的上下文大小以下拒绝 |
-| `nodeCalls` | `10` | 干净节点门槛 |
-| `workCalls` | `8` | 一整块工作后的轮末自检门槛 |
-| `floorPct` | `0` | 额外门槛（窗口占比，0 = 关） |
-| `urgentK` | `350` | 紧急档（k tokens，上限为窗口的 80%） |
-| `summaryK` | `10` | 预估摘要长度（k 输出 tokens） |
-| `cacheReadRatio` | `0.1` | 缓存命中/未命中价格比 |
-| `outputRatio` | `1.5` | 输出价格比 |
-| `nudgeStepPct` | `0.05` | 提醒间隔（窗口占比） |
-| `autoNodes` | `true` | 节点信号 + 轮末自检 + 块首提示 |
-| `turnEndCheck` | `true` | 轮末自检单独开关 |
-| `userRequested` | `true` | 用户最新消息明确要求压缩时，`user_requested: true` 可在门槛下放行 |
-| `strategy` | `summary` | `summary`：Pi 摘要器 + 交接单作为 customInstructions；`handoff`：直接把交接单文档当压缩摘要（`session_before_compact`），不调摘要模型，省一次全量 prefill |
-| `hardBlock` | `true` | 到紧急档（或压缩已排队）时，`tool_call` 封锁除 `compact_now` 外的全部工具；封锁后 `compact_now` 不受门槛限制 |
-| `prune` | `true` | 过节点档后，在请求里把大的旧 tool 结果替换成短 stub（会话原文保留，可 recall）；裁过的保持裁掉，直到压缩 |
-| `pruneKeepRecent` / `pruneMinChars` | `4` / `4000` | 保留最近 N 个 tool 结果不剪；小于该字符数不剪 |
-| `status` | `true` | footer 状态条：`🗜️ N× · 620k to compact` / `due 82%` / `pending` / `compacted from 208k` |
-| `recall` | `true` | 注册只读工具 `self_compact_recall`，按关键词/正则/entry id 查会话原始历史（含已折进摘要的旧消息） |
-| `hotWindow` | `20` | 最近 N 次请求内碰过的 skill 在压缩时算"在用" |
-| `refInlineK` / `skillBudgetK` | `2` / `6` | 续接里内联 skill 引用文件的单文件/总预算（k tokens） |
-| `continuation` | `true` | 压缩后自动发送续接 prompt |
-| `debounceMs` | `1500` | 轮末到压缩/自检的缓冲 |
-| `retryDelayMs` / `maxRetries` | `2000` / `5` | 压缩失败重试 |
-| `idlePollMs` / `maxIdleWaitMs` | `250` / `180000` | 等待空闲的轮询与总预算 |
-| `rereadWindowMs` | `1800000` | 观测压缩后是否回读交接单的窗口 |
-| `dataDir` | `''` | 状态目录，空 = `~/.pi/agent/self-compact` |
+| `enabled` | `true` | `false`：不注册工具，什么都不做 |
+| `language` | `en` | `zh` = 中文的提问、提醒、工具说明和续接 |
+| `quietCompact` | `true` | 安静压缩开关 |
+| `quietAfterMin` | `3` | 一轮结束后安静多少分钟才问 |
+| `quietGainK` | 按价格 | 安静线 = P + 这么多 k tokens |
+| `steerGainK` | 按价格 | 提醒线 = P + 这么多 k tokens |
+| `strategy` | `summary` | 只影响 `compact_now`。`summary`：Pi 摘要器加交接单；`handoff`：交接单直接当摘要，不调摘要模型 |
+| `status` | `true` | footer 状态条 |
+| `recall` | `true` | 只读工具 `self_compact_recall`：按关键词、正则或 entry id 查会话原始历史 |
+| `dataDir` | `''` | 状态目录，空 = `<agent 目录>/self-compact` |
+
+未知的键会被忽略；值无效时用默认值，并在启动时提示。
 
 ## 交接单字段
 
@@ -104,35 +99,51 @@ pi install <clone 目录>
 | `pending` | | 每个未完成项及回报方式 |
 | `done` / `drop` / `lessons` | | 已完成 / 丢弃的支线 / 教训 |
 | `language` | | `{chat, outputs[]}` 语言约定 |
-| `keep_skills` / `drop_skills` | | 继续用 / 已结束的 skill |
-| `cold_next` | | 下一次请求缓存已冷（用更低冷缓存门槛） |
-| `user_requested` | | 用户明确要求压缩（门槛下放行，需配置开启） |
+| `user_requested` | | 用户最新消息明确要求压缩时填 `true`，不检查大小（扩展会核对那条消息） |
 
 ## 数据
 
 都在 `~/.pi/agent/self-compact/`（或 `dataDir`）：
 
-- `handoff/<时间>-<节点>.md`：交接单（含语言规则、目标、常驻指令、决策、产物、待处理、最近 5 条用户原话）
-- `log.jsonl`：每步一行（`armed`、`queued`、`host-compact`、`done`、`p-sample`、`continued`、`node-nudge`、`self-check`、`self-check:declined`、`stale`、`preempted`、`denied:*`、`gate:user`、`reread`、`reread-rate` 等）
-- `profile.json`：学到的 P（按项目 cwd 与全局），以及每个 skill 的压缩次数与引用缺失次数
+- `handoff/<时间>-<节点>.md`：交接单
+- `log.jsonl`：每步一行，超过 2 MB 轮转为 `log.1.jsonl`。`armed`、`judge:compact|wait|failed|void`、`quiet`、`quiet:failed`、`steer`、`queued`、`denied:*`、`stale`、`aborted`、`preempted`、`retry`、`failed`、`handoff-summary`、`host-compact`、`done`、`continued`、`p-sample`、`error`
+- `profile.json`：学到的 P
 
 ## 限制
 
-- 子代理（`PI_SUBAGENT_CHILD=1`）不压缩，工具调用被拒；print/json 模式只有工具没有自动触发
-- 压缩由 Pi 摘要器完成（交接单作为 customInstructions 附在摘要提示里；续接 prompt 再原文携带关键字段）
-- 压缩是异步的：轮末到完成会有几秒；期间用户插话会跳过续接（压缩本身照常）
-- Pi 的 `compaction` 需要可切出 `keepRecentTokens`（默认 20k）的会话长度，太短的会话会被记为 `skipped:no-range`
+- 子代理（`PI_SUBAGENT_CHILD=1`）里不加载；print/json 模式不提问、不提醒，`compact_now` 被拒
+- 私下提问不经过其他扩展的 `before_provider_request` / `before_provider_headers`。有扩展改写请求体时，前缀可能不命中缓存，`judge:*` 行的 `cacheRead` 会显示出来
+- Pi 压缩期间，TUI 会把输入排队；RPC 客户端发 prompt 会收到 Pi 的错误，需要压完重发
+- Pi 的摘要器只看每个工具结果的前 2,000 个字符，所以提问里要求模型把更长结果中的准确数值写进说明
+- 会话短到 Pi 切不出 `keepRecentTokens` 时，Pi 报 "Nothing to compact"，插件不重试
+
+## 从 0.1 升级到 0.3.0
+
+行为：
+
+- 删除轮末自检、节点信号与提醒、块首提示、`trigger.json`；由安静压缩和提醒线代替
+- 删除硬封锁（`hardBlock`）：它替模型定了时机，还会卡住做到一半的工作
+- 删除旧工具结果剪裁（`prune`）：它改写已缓存的前缀，之后的内容要按写价重付
+- 删除 skill 工作集：Pi 的 skill 是磁盘上的文件，需要时可以再读
+- `/self-compact now` 不再续接，也不再接受节点参数
+- `enabled: false` 时不再注册工具
+
+删除的配置键（留着也只会被忽略）：`floorCalls`、`nodeCalls`、`workCalls`、`floorPct`、`urgentK`、`summaryK`、`cacheReadRatio`、`outputRatio`、`nudgeStepPct`、`autoNodes`、`turnEndCheck`、`userRequested`、`hardBlock`、`prune`、`pruneKeepRecent`、`pruneMinChars`、`hotWindow`、`refInlineK`、`skillBudgetK`、`continuation`、`debounceMs`、`retryDelayMs`、`maxRetries`、`idlePollMs`、`maxIdlePolls`、`maxIdleWaitMs`、`rereadWindowMs`
+
+删除的 `compact_now` 参数：`keep_skills`、`drop_skills`、`cold_next`
 
 ## 测试
 
 ```sh
-npm test         # 28 个离线单测（fake Pi host）
-npm run test:e2e # 真 Pi RPC + 本地 OpenAI 兼容 mock 服务端，端到端（summary + handoff + auto 三场景）
+npm test          # 离线单测（fake Pi host）
+npm run test:e2e  # 真 Pi（RPC）+ 本地 mock 模型服务，临时 home 和数据目录
 ```
 
-e2e 验证的是：真 Pi 进程加载本包 → 上下文越过门槛 → 模型调用 `compact_now` → 轮末 `ctx.compact` → 交接单落盘、日志 `armed → queued → [handoff-summary] → host-compact → done → p-sample → continued`、`profile.json` 学到 P、会话文件出现 `compaction` 条目、续接回合模型回复 `CONTINUATION-OK`；`summary` 场景断言摘要请求带着交接单指令，`handoff` 场景断言没有任何摘要请求且摘要就是交接单文档；最后 `self_compact_recall` 能在压缩后的会话里查回压缩前的 `E2E-FILLER`。
+e2e 有四个场景，`E2E_ONLY=quiet,wait` 可单跑，`PI_CLI` 指定 Pi 的 `dist/cli.js`，`E2E_VERBOSE=1` / `E2E_KEEP=1` 看事件流、保留临时目录：
 
-`auto` 场景不走手工触发：mock 模型在长任务里 `write` 到 `plans/auto-node.md`（strong 节点信号 `spec-plan`）→ 扩展检测到节点 → 轮末 `self-check` 消息 → mock 模型据此调用 `compact_now` → 排队 → 压缩 → 自动续接；断言日志含 `node-nudge → self-check → queued → self-check:compacted → host-compact → done → p-sample → continued`，且没有 `manual` 触发记录。`E2E_ONLY=auto` 可只跑该场景，`E2E_VERBOSE=1`/`E2E_KEEP=1` 可看事件流与保留临时目录。
+- `summary` / `handoff`：提醒行写进工具结果 → `compact_now` → 压缩 → 自动续接 → recall 查回旧内容；`handoff` 没有摘要请求
+- `quiet`：提问请求的前缀、工具和参数与上一轮请求逐字段相同；压缩后没有新请求；问答不在会话文件、事件流和后续请求里；下一条用户消息带一行说明
+- `wait`：不压缩；涨不到 10K 不再问
 
 ## 借鉴（Pi 生态扫盘）
 
@@ -140,16 +151,16 @@ e2e 验证的是：真 Pi 进程加载本包 → 上下文越过门槛 → 模�
 
 | 来源 | 它做了什么 | 我们吸收成什么 |
 |---|---|---|
-| [disler/self-compact-pi-agent](https://github.com/disler/self-compact-pi-agent) | 硬闸门：到 cutoff 后除 `self_compact` 外所有工具被 block，逼模型先写交接 | `hardBlock`：紧急档（或压缩已排队）时 `tool_call` 封锁其他工具 |
-| [jals1212/pi-compactor](https://github.com/jals1212/pi-compactor) | prune 旧 tool 输出；`handoff-only` 策略不调 LLM；footer `🗜️ N× · 620k to compact` 状态；`start fresh` 建议 | `prune` 旧 tool 结果 stub；`strategy: "handoff"`；footer 状态条（压缩次数/距门槛/已压/排队） |
+| [disler/self-compact-pi-agent](https://github.com/disler/self-compact-pi-agent) | 硬闸门：到 cutoff 后除 `self_compact` 外所有工具被 block，逼模型先写交接 | 0.3.0 起移除：硬封锁替模型定了时机，改为提醒线上的一行提示 |
+| [jals1212/pi-compactor](https://github.com/jals1212/pi-compactor) | prune 旧 tool 输出；`handoff-only` 策略不调 LLM；footer `🗜️ N× · 620k to compact` 状态；`start fresh` 建议 | `strategy: "handoff"`；footer 状态条。`prune` 0.3.0 起移除（改写已缓存的前缀，后续内容要按写价重付） |
 | [martintsan/pi-handoff-chain](https://github.com/martintsan/pi-handoff-chain) | `session_before_compact` 直接拿交接文档当摘要（“free compact”） | 同上 `strategy: "handoff"` |
 | [DavidEasden/pi-compact](https://github.com/DavidEasden/pi-compact) | 压缩后按 entry ID / 关键词回查原始历史 | 只读工具 `self_compact_recall`（query / 正则 / entry_id） |
 | [lennartschoch/pi-cache-compact](https://github.com/lennartschoch/pi-cache-compact)、[proper-compact](https://pi.dev/packages/proper-compact) | 指出 Pi 默认摘要把每个 tool result 截断到 2000 字符；摘要请求冷启动烧 cache | `handoff` 策略完全绕开摘要器；交接单原文放 continuation，不依赖摘要 |
-| [pi-compact-assistant](https://pi.dev/packages/pi-compact-assistant) | 门槛前不给模型工具，门槛后才声明 `compact`；mid-conversation system 消息下指令 | 未改（我们的工具常驻 + `context` 事件瞬时 custom 消息已有同样意图） |
-| [pi-smart-compact](https://github.com/alpertarhan/pi-smart-compact) | folio 状态机、决策 Stable ID、归档与 undo | 太重未做；仅借鉴了“旧输出归档可回查”的思路 → `prune` + `recall` |
+| [pi-compact-assistant](https://pi.dev/packages/pi-compact-assistant) | 门槛前不给模型工具，门槛后才声明 `compact`；mid-conversation system 消息下指令 | 未采用：工具列表中途变化会让缓存前缀失效，所以工具常驻、说明里不含会变的数字 |
+| [pi-smart-compact](https://github.com/alpertarhan/pi-smart-compact) | folio 状态机、决策 Stable ID、归档与 undo | 太重未做；仅借鉴了“旧输出归档可回查”的思路 → `recall` |
 | [Chasen-Liao/pi-auto-compact](https://github.com/Chasen-Liao/pi-auto-compact)、[pi-midrun-compact](https://pi.dev/packages/pi-midrun-compact)、[@pify/compact](https://pi.dev/packages/@pify/compact) | 纯阈值自动压缩（中间不是模型决定时机） | 与本项目正交，不吸收 |
 
-注意：npm 上已有一个同名的 `pi-self-compact@0.2.0`（2026-09，作者 someone else）。本包是本地目录包（`pi install D:/.../pi-self-compact`），不占 npm 名；将来要发布需改包名。
+注意：npm 上已有一个同名的 `pi-self-compact@0.2.0`（2026-09，作者 someone else）。本包是本地目录包，不占 npm 名；将来要发布需改包名。
 
 ## License
 

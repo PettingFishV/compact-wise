@@ -4,57 +4,58 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { resolveConfig } from '../lib/config.js';
-import { breakEven, evaluate, k, learnP, nudgeLevel, pickP, thresholds } from '../lib/gate.js';
+import { DEFAULTS, resolveConfig } from '../lib/config.js';
+import { fmtTokens, gainScale, learnP, linesFor, pickP } from '../lib/gate.js';
 import { addPSample, loadProfile, updateProfile } from '../lib/profile.js';
 import {
-  buildContinuation, dominantLang, endsWithQuestion, mergeLanguage, normalizeHandoff, parseSkipReason, renderHandoff,
+  INSTRUCTIONS_CAP, buildContinuation, buildQuietInstructions, dominantLang, mergeLanguage, normalizeHandoff, renderHandoff,
 } from '../lib/handoff.js';
-import { detectNode, tierSkills, touchedPaths } from '../lib/triggers.js';
-import { strings } from '../lib/strings.js';
-import { apply, collectRecallRecords, fmtTokens, loadConfig, pruneToolResults, searchRecall, userAskedToCompact } from '../extensions/self-compact.js';
+import { NOTES_CAP, askModel, parseVerdict, sentTranscript } from '../lib/judge.js';
+import { collectRecallRecords, searchRecall } from '../lib/recall.js';
+import { STRINGS, strings } from '../lib/strings.js';
+import { apply, loadConfig, userAskedToCompact } from '../extensions/self-compact.js';
 
 const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `pi-self-compact-${name}-`));
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJsonl = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 
+async function until(predicate, label, ms = 3_000) {
+  const deadline = Date.now() + ms;
+  while (!predicate()) {
+    if (Date.now() > deadline) throw new Error(`timeout: ${label}`);
+    await delay(5);
+  }
+}
+
 // ---- gate ----
 
-test('break-even tiers match the documented 1M-window table', () => {
-  const config = resolveConfig({});
-  const t = thresholds(60_000, 1_000_000, config);
-  assert.equal(k(t.cold), '85k');
-  assert.equal(k(t.floor), '99k');
-  assert.equal(k(t.node), '143k');
-  assert.equal(k(t.work), '167k');
-  assert.equal(k(t.urgent), '350k');
-  assert.equal(t.heavy, false);
-  assert.ok(breakEven(20, 60_000, config) < breakEven(10, 60_000, config));
+const OPUS = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 };
+const auto = { quietGainK: null, steerGainK: null };
+
+test('lines at the reference price are P + 35K / 70K / 130K', () => {
+  assert.deepEqual(linesFor({ p: 40_000, limit: 983_616, cost: OPUS, config: auto }), {
+    p: 40_000, limit: 983_616, floor: 75_000, quiet: 110_000, steer: 170_000,
+  });
 });
 
-test('evaluate denies below floor, allows above, and has a lower cold tier', () => {
-  const config = resolveConfig({});
-  const t = thresholds(60_000, 1_000_000, config);
-  const below = { used: 50_000, window: 1_000_000, pct: 0.05 };
-  const mid = { used: 90_000, window: 1_000_000, pct: 0.09 };
-  const above = { used: 150_000, window: 1_000_000, pct: 0.15 };
-  assert.equal(evaluate(below, t, true, 'en').ok, false);
-  assert.equal(evaluate(mid, t, true, 'en').ok, false);
-  assert.equal(evaluate(mid, t, true, 'en', { cold: true }).ok, true);
-  assert.equal(evaluate(above, t, true, 'en').ok, true);
-  assert.equal(evaluate(above, t, false, 'en').ok, false);
-  assert.match(evaluate(below, t, true, 'zh').detail, /回本门槛/);
+test('default gains follow the cache-read price of the model, explicit gains do not', () => {
+  assert.equal(gainScale(OPUS), 1);
+  assert.ok(Math.abs(gainScale({ input: 2, cacheRead: 0.2 }) - Math.SQRT1_2) < 1e-9);
+  assert.equal(gainScale({ input: 2, cacheRead: 0.5 }), 0.5);
+  assert.equal(gainScale({ input: 0.3, cacheRead: 0.003 }), 1.5);
+  for (const cost of [undefined, { input: 0, cacheRead: 0 }, { input: 2, cacheRead: 0 }]) assert.equal(gainScale(cost), 1);
+  const cheap = linesFor({ p: 40_000, limit: 983_616, cost: { input: 2, cacheRead: 0.5 }, config: { quietGainK: 70, steerGainK: 130 } });
+  assert.equal(cheap.quiet, 110_000);
+  assert.equal(cheap.steer, 170_000);
 });
 
-test('nudgeLevel fires from node tier and escalates once at urgent', () => {
-  const config = resolveConfig({});
-  const t = thresholds(60_000, 1_000_000, config);
-  assert.equal(nudgeLevel(100_000, undefined, t, 50_000), 'none');
-  assert.equal(nudgeLevel(150_000, undefined, t, 50_000), 'soft');
-  assert.equal(nudgeLevel(160_000, 150_000, t, 50_000), 'none');
-  assert.equal(nudgeLevel(360_000, undefined, t, 50_000), 'urgent');
-  assert.equal(nudgeLevel(360_000, 340_000, t, 50_000), 'urgent');
-  assert.equal(nudgeLevel(380_000, 350_000, t, 50_000), 'none');
+test('quiet and steer stay under 0.8 x the auto-compaction limit and never below P + 25K', () => {
+  const small = linesFor({ p: 30_000, limit: 111_616, cost: OPUS, config: auto });
+  assert.equal(small.quiet, 89_293);
+  assert.equal(small.steer, 89_293);
+  assert.equal(small.floor, 65_000);
+  const tiny = linesFor({ p: 30_000, limit: 47_616, cost: OPUS, config: auto });
+  assert.deepEqual([tiny.floor, tiny.quiet, tiny.steer], [55_000, 55_000, 55_000]);
 });
 
 test('learnP smooths normal samples, damps outliers and resets after three', () => {
@@ -69,22 +70,70 @@ test('learnP smooths normal samples, damps outliers and resets after three', () 
   assert.ok(est.p > 250_000);
 });
 
-test('pickP prefers session sample, then trusted project, global, baseline', () => {
-  const profile = { byProject: { '/p': { p: 70_000, n: 3 } }, global: { p: 80_000, n: 5 }, skills: {} };
+test('pickP prefers session sample, then trusted project, global, estimate', () => {
+  const profile = { byProject: { '/p': { p: 70_000, n: 3 } }, global: { p: 80_000, n: 5 } };
   assert.equal(pickP(profile, '/p', 55_000, 10_000), 55_000);
   assert.equal(pickP(profile, '/p', undefined, 10_000), 70_000);
   assert.equal(pickP(profile, '/other', undefined, 10_000), 80_000);
-  assert.equal(pickP({ byProject: {}, skills: {} }, '/x', undefined, 20_000), 45_000);
-  assert.equal(pickP(undefined, '/x'), 90_000);
+  assert.equal(pickP({ byProject: {} }, '/x', undefined, 20_000), 20_000);
 });
 
-test('config validation rejects garbage and merges partial settings', () => {
-  const cfg = resolveConfig({ floorCalls: 5, language: 'zh', unknown: true });
-  assert.equal(cfg.floorCalls, 5);
-  assert.equal(cfg.enabled, true);
-  assert.throws(() => resolveConfig({ floorCalls: 1 }), TypeError);
-  assert.throws(() => resolveConfig({ cacheReadRatio: 0 }), TypeError);
-  assert.throws(() => resolveConfig({ autoNodes: 'yes' }), TypeError);
+test('fmtTokens formats compact labels', () => {
+  assert.equal(fmtTokens(999), '999');
+  assert.equal(fmtTokens(620_000), '620k');
+  assert.equal(fmtTokens(1_250_000), '1.3M');
+});
+
+// ---- config ----
+
+test('config ignores removed keys, and an invalid value keeps its default', () => {
+  const { config, invalid } = resolveConfig({ hardBlock: true, floorCalls: 1, quietAfterMin: 0, strategy: 'magic', quietGainK: 40 });
+  assert.deepEqual(config, { ...DEFAULTS, quietGainK: 40 });
+  assert.deepEqual(invalid, ['quietAfterMin', 'strategy']);
+});
+
+test('loadConfig merges project settings over global', () => {
+  const home = tmp('cfg');
+  const agentDir = path.join(home, 'agent');
+  fs.mkdirSync(agentDir, { recursive: true });
+  fs.writeFileSync(path.join(agentDir, 'settings.json'), JSON.stringify({ selfCompact: { quietAfterMin: 12 } }), 'utf8');
+  fs.mkdirSync(path.join(home, '.pi'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.pi', 'settings.json'), JSON.stringify({ selfCompact: { language: 'zh' } }), 'utf8');
+  assert.deepEqual(loadConfig(home, agentDir), { quietAfterMin: 12, language: 'zh' });
+});
+
+// ---- judge ----
+
+test('parseVerdict reads the first line, caps the notes, and refuses anything else', () => {
+  assert.deepEqual(parseVerdict('COMPACT: work is closed\nkeep /a/b\nport 81'), { compact: true, reason: 'work is closed', notes: 'keep /a/b\nport 81' });
+  assert.equal(parseVerdict('**WAIT**: debugging').compact, false);
+  assert.equal(parseVerdict('COMPACT：已收尾').reason, '已收尾');
+  assert.equal(parseVerdict(`COMPACT: x\n${'n'.repeat(9_000)}`).notes.length, NOTES_CAP);
+  for (const text of ['', undefined, 'I think COMPACT', 'COMPACTING', 'compact it?']) assert.equal(parseVerdict(text), undefined);
+});
+
+test('sentTranscript repeats the two changes Pi makes after the context hook', () => {
+  const messages = [
+    { role: 'system', content: 'base', toolsAdded: [{ name: 'read' }, { name: 'secret' }] },
+    { role: 'user', content: 'hi' },
+  ];
+  assert.equal(sentTranscript(messages, { prompt: 'base' }), messages);
+  assert.deepEqual(sentTranscript(messages, { hidden: ['secret'] })[0].toolsAdded, [{ name: 'read' }]);
+  assert.equal('toolsAdded' in sentTranscript(messages, { hidden: ['secret', 'read'] })[0], false);
+  const forced = sentTranscript(messages, { prompt: 'forced' });
+  assert.deepEqual(forced.map((m) => [m.role, m.content]), [['system', 'forced'], ['user', 'hi']]);
+  assert.equal(forced[0].toolsAdded.length, 2);
+});
+
+test('askModel turns a provider error, a truncated answer and a throw into "no verdict"', async () => {
+  const ask = (result) => askModel({
+    registry: { streamSimple: () => ({ result }) }, model: {}, transcript: [], question: 'q', signal: new AbortController().signal,
+  });
+  assert.deepEqual((await ask(async () => ({ stopReason: 'error', errorMessage: '529', content: [] }))).answered, false);
+  const cut = await ask(async () => ({ stopReason: 'length', content: [{ type: 'thinking', thinking: 'COMPACT' }] }));
+  assert.equal(cut.verdict, undefined);
+  assert.equal(cut.answered, true);
+  assert.match((await ask(async () => { throw new Error('no auth'); })).error, /no auth/);
 });
 
 // ---- handoff ----
@@ -113,22 +162,30 @@ test('renderHandoff and buildContinuation carry the handoff verbatim', () => {
   assert.match(md, /## 常驻指令（用户原话）/);
   assert.match(md, /不要 git push/);
   assert.doesNotMatch(md, /用户最初的需求/); // skipped while intent is recent
-  const cont = buildContinuation(handoff, { beforePct: 20, afterPct: 5, file: 'C:/x/handoff.md', dropped: 150000, language: 'zh' });
-  assert.match(cont, /上下文已压缩（20% -> 5%/);
+  const cont = buildContinuation(handoff, { beforePct: 20, file: 'C:/x/handoff.md', language: 'zh' });
+  assert.match(cont, /上下文已压缩（压缩前 20%/);
   assert.match(cont, /下一步: open the MR/);
   assert.match(cont, /常驻指令（原文）：/);
   assert.match(cont, /待处理（原文）：/);
+  assert.match(cont, /self_compact_recall/);
+  assert.doesNotMatch(buildContinuation(handoff, { beforePct: 20, file: 'f', language: 'zh', recall: false }), /self_compact_recall/);
 });
 
-test('language helpers detect prose, questions, skip reasons and merge rules', () => {
+test('quiet instructions carry rules, notes and user messages, and drop the oldest first over the cap', () => {
+  const text = buildQuietInstructions('PRE', {
+    language: 'en', rules: { chat: 'Chinese', outputs: ['commits in English'] }, notes: 'NOTE-1',
+    prev: { standing_orders: ['no push'], pending: ['CI 42'] }, intent: 'OPENING', recent: ['m1', 'm2'],
+  });
+  for (const part of ['PRE', 'commits in English', 'NOTE-1', 'no push', 'CI 42', 'OPENING', 'm1', 'm2']) assert.ok(text.includes(part), part);
+  const long = buildQuietInstructions('PRE', { language: 'en', notes: 'NOTE-1', recent: [`OLD ${'a'.repeat(5_000)}`, `NEW ${'b'.repeat(5_000)}`] });
+  assert.ok(long.length <= INSTRUCTIONS_CAP);
+  assert.ok(!long.includes('OLD') && long.includes('NEW') && long.includes('NOTE-1'));
+});
+
+test('language helpers detect prose and merge rules', () => {
   assert.equal(dominantLang('好的，完成了。'), 'zh');
   assert.equal(dominantLang('All done, run `npm test` now.'), 'en');
-  assert.equal(endsWithQuestion('Done.\n\n需要我继续吗？'), true);
-  assert.equal(endsWithQuestion('Done.'), false);
-  assert.equal(parseSkipReason('skip: waiting for the user reply'), 'waiting for the user reply');
-  assert.equal(parseSkipReason('nothing to skip'), undefined);
-  const merged = mergeLanguage(undefined, undefined, 'zh', 'en');
-  assert.deepEqual(merged, { chat: 'Chinese', outputs: [], source: 'detected' });
+  assert.deepEqual(mergeLanguage(undefined, undefined, 'zh', 'en'), { chat: 'Chinese', outputs: [], source: 'detected' });
   assert.equal(mergeLanguage({ chat: 'English', outputs: [] }, { chat: 'Chinese', outputs: ['commits in English'] }, 'en', 'en').source, 'tool');
 });
 
@@ -140,30 +197,12 @@ test('userAskedToCompact accepts requests and rejects negations or questions', (
   assert.equal(userAskedToCompact('继续'), false);
 });
 
-// ---- triggers & profile ----
-
-test('detectNode understands Pi tool names and path fields', () => {
-  assert.deepEqual(detectNode('bash', { command: 'git tag v1' }), { kind: 'tag', strength: 'strong' });
-  assert.deepEqual(detectNode('bash', { command: 'npm test' }), { kind: 'tests', strength: 'weak' });
-  assert.deepEqual(detectNode('write', { path: 'docs/plans/x.md' }), { kind: 'spec-plan', strength: 'strong' });
-  assert.deepEqual(detectNode('write', { path: 'notes/handoff-1.md' }), { kind: 'handoff', strength: 'strong' });
-  assert.deepEqual(detectNode('write', { path: 'README.md' }), { kind: 'doc-written', strength: 'weak' });
-  assert.deepEqual(detectNode('subagent', { task: 'x' }), { kind: 'agent-done', strength: 'weak' });
-  assert.equal(detectNode('read', { path: 'a.txt' }), undefined);
-  assert.equal(detectNode('bash', { command: 'npm test' }, { isError: true }), undefined);
-  assert.deepEqual(touchedPaths('read', { path: 'src/a.js' }), [{ path: 'src/a.js', file: true }]);
+test('both languages define the same strings', () => {
+  const keys = (o, at = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? keys(v, `${at}${k}.`) : [`${at}${k}`]));
+  assert.deepEqual(keys(STRINGS.zh), keys(STRINGS.en));
 });
 
-test('tierSkills splits keep/drop/hot/done', () => {
-  const skills = new Map([
-    ['alpha', { name: 'alpha', lastUse: 10 }],
-    ['beta', { name: 'beta', lastUse: 0 }],
-    ['gamma', { name: 'gamma', lastUse: 10 }],
-  ]);
-  const { hot, done } = tierSkills(skills.values(), { keep: ['alpha'], drop: ['gamma'], now: 12, priors: {}, hotWindow: 5 });
-  assert.deepEqual(hot.map((s) => s.name), ['alpha']);
-  assert.deepEqual(done.map((s) => s.name), ['gamma']);
-});
+// ---- profile, recall ----
 
 test('profile updates fold P samples per project and globally', () => {
   const dir = tmp('profile');
@@ -172,241 +211,6 @@ test('profile updates fold P samples per project and globally', () => {
   const loaded = loadProfile(file);
   assert.equal(loaded.byProject['/proj'].n, 1);
   assert.equal(loaded.global.p, 30_000);
-});
-
-// ---- extension integration against a fake Pi host ----
-
-function makeFakePi() {
-  const handlers = new Map();
-  const tools = new Map();
-  const commands = new Map();
-  const sent = [];
-  let activeTools = ['read', 'bash'];
-  const pi = {
-    on(event, handler) {
-      if (!handlers.has(event)) handlers.set(event, []);
-      handlers.get(event).push(handler);
-      return () => {};
-    },
-    registerTool(def) {
-      tools.set(def.name, def);
-    },
-    registerCommand(name, options) {
-      commands.set(name, options);
-    },
-    sendMessage(message, options) {
-      sent.push({ message, options });
-    },
-    getActiveTools() {
-      return [...activeTools];
-    },
-    setActiveTools(names) {
-      activeTools = [...names];
-    },
-  };
-  const emit = async (event, payload = {}) => {
-    for (const handler of handlers.get(event) ?? []) {
-      const result = await handler({ type: event, ...payload }, ctx);
-      if (result !== undefined) return result;
-    }
-    return undefined;
-  };
-  const branch = [{ type: 'message', message: { role: 'user', content: 'hello there' } }];
-  let usage = { tokens: 1000, contextWindow: 1_000_000, percent: 0.1 };
-  let idle = true;
-  const compactions = [];
-  const statuses = [];
-  const ctx = {
-    mode: 'rpc',
-    cwd: null,
-    hasUI: true,
-    ui: {
-      setStatus(key, text) {
-        statuses.push({ key, text });
-      },
-    },
-    model: { contextWindow: 1_000_000 },
-    sessionManager: {
-      getSessionId: () => ctx.sessionId,
-      getCwd: () => ctx.cwd,
-      getBranch: () => branch,
-      getEntries: () => ctx.entries ?? branch,
-      buildSessionProjection: () => ({ messages: [], entries: [], thinkingLevel: 'high', model: null }),
-    },
-    getContextUsage: () => usage,
-    isIdle: () => idle,
-    compact(options) {
-      compactions.push(options);
-      setTimeout(() => {
-        options.onComplete?.({
-          summary: 'MOCK-SUMMARY',
-          firstKeptEntryId: 'e1',
-          tokensBefore: 60_000,
-          estimatedTokensAfter: 30_000,
-        });
-      }, 0);
-    },
-    sessionId: 's1',
-    entries: undefined,
-    setUsage(next) {
-      usage = next;
-    },
-    setIdle(next) {
-      idle = next;
-    },
-    branch,
-  };
-  const getActiveTools = () => [...activeTools];
-  return { pi, emit, tools, commands, sent, ctx, compactions, statuses, getActiveTools };
-}
-
-function setupFakeHost(name, extraConfig = {}) {
-  const home = tmp(name);
-  const dataDir = path.join(home, 'data');
-  const agentDir = path.join(home, 'agent');
-  fs.mkdirSync(agentDir, { recursive: true });
-  nodeEnvSet('PI_CODING_AGENT_DIR', agentDir);
-  fs.writeFileSync(path.join(agentDir, 'settings.json'), JSON.stringify({
-    selfCompact: { language: 'en', dataDir, debounceMs: 0, idlePollMs: 10, retryDelayMs: 0, ...extraConfig },
-  }), 'utf8');
-  const fake = makeFakePi();
-  fake.ctx.cwd = home;
-  const api = apply(fake.pi);
-  return { home, dataDir, agentDir, api, ...fake };
-}
-
-function nodeEnvSet(key, value) {
-  process.env[key] = value;
-}
-
-test('end-to-end: gate, queue, compaction, P learning and continuation', async () => {
-  const host = setupFakeHost('flow');
-  await host.emit('session_start', { reason: 'startup' });
-  assert.equal(host.tools.has('compact_now'), true);
-  assert.equal(host.tools.has('self_compact_recall'), true);
-  // A reload into an already-bound session leaves new tools inactive; session_start adds them.
-  assert.equal(host.getActiveTools().includes('compact_now'), true);
-  assert.equal(host.getActiveTools().includes('self_compact_recall'), true);
-  assert.equal(host.getActiveTools().includes('read'), true);
-  assert.match(host.tools.get('compact_now').description, /Compact your own context at a task node/);
-  const logFile = path.join(host.dataDir, 'log.jsonl');
-  assert.equal(readJsonl(logFile).at(-1).result, 'armed');
-
-  // First measurement establishes the baseline; below floor, tool is denied.
-  await host.emit('before_agent_start', { messageType: 'user', prompt: 'hello there', systemPromptOptions: { skills: [] } });
-  await host.emit('context', { messages: [] });
-  host.ctx.setUsage({ tokens: 2000, contextWindow: 1_000_000, percent: 0.2 });
-  const tool = host.tools.get('compact_now');
-  const denied = await tool.execute('call-1', { node: 'n', next_step: 'go' }, undefined, undefined, host.ctx);
-  assert.match(denied.content[0].text, /denied/);
-  assert.equal(readJsonl(logFile).at(-1).result, 'denied:below-floor');
-
-  // Above the floor the request queues.
-  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
-  const ok = await tool.execute('call-2', {
-    node: 'tests green -> ship',
-    next_step: 'open the MR',
-    standing_orders: ['不要 git push'],
-    pending: ['CI wait'],
-    language: { chat: 'Chinese' },
-  }, undefined, undefined, host.ctx);
-  assert.match(ok.content[0].text, /scheduled/);
-  const afterQueue = readJsonl(logFile);
-  assert.equal(afterQueue.at(-1).result, 'queued');
-  assert.ok(fs.existsSync(afterQueue.at(-1).file));
-  assert.match(fs.readFileSync(afterQueue.at(-1).file, 'utf8'), /Handoff: tests green -> ship/);
-
-  // Turn end: agent settles idle, compaction runs with the handoff instructions, then continuation.
-  await host.emit('agent_settled', { aborted: false });
-  await delay(40);
-  assert.equal(host.compactions.length, 1);
-  assert.match(host.compactions[0].customInstructions, /Handoff: tests green -> ship/);
-  const done = readJsonl(logFile).find((l) => l.result === 'done');
-  assert.ok(done);
-  assert.equal(done.beforePct, 6);
-  assert.equal(done.afterPct, 3);
-  assert.equal(done.dropped, 30_000);
-  assert.equal(readJsonl(logFile).some((l) => l.result === 'p-sample' && l.pSample === 30_000), true);
-  assert.equal(host.sent.length, 1);
-  assert.equal(host.sent[0].message.customType, 'self-compact-continuation');
-  assert.equal(host.sent[0].options.triggerTurn, true);
-  assert.match(host.sent[0].message.content, /next: open the MR/);
-  assert.match(host.sent[0].message.content, /不要 git push/);
-  assert.equal(readJsonl(logFile).some((l) => l.result === 'continued'), true);
-  const profile = loadProfile(path.join(host.dataDir, 'profile.json'));
-  assert.equal(profile.global.p, 30_000);
-});
-
-test('stale queued request is dropped after more than three tool calls', async () => {
-  const host = setupFakeHost('stale', { debounceMs: 600_000, maxIdleWaitMs: 600_000 });
-  await host.emit('session_start', { reason: 'startup' });
-  await host.emit('before_agent_start', { messageType: 'user', prompt: 'hello', systemPromptOptions: { skills: [] } });
-  await host.emit('context', { messages: [] });
-  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
-  const tool = host.tools.get('compact_now');
-  await tool.execute('c1', { node: 'n', next_step: 'go' }, undefined, undefined, host.ctx);
-  for (let i = 0; i < 4; i += 1) {
-    await host.emit('tool_result', { toolName: 'read', input: { path: 'a.txt' }, isError: false });
-  }
-  const log = readJsonl(path.join(host.dataDir, 'log.jsonl'));
-  assert.equal(log.some((l) => l.result === 'stale'), true);
-  const afterStale = await tool.execute('c2', { node: 'n2', next_step: 'go' }, undefined, undefined, host.ctx);
-  assert.match(afterStale.content[0].text, /scheduled/);
-});
-
-test('self-check triggers after a work turn and records a skip', async () => {
-  const host = setupFakeHost('check', { debounceMs: 0, idlePollMs: 10, turnEndCheck: true });
-  await host.emit('session_start', { reason: 'startup' });
-  await host.emit('before_agent_start', { messageType: 'user', prompt: 'do the work', systemPromptOptions: { skills: [] } });
-  await host.emit('context', { messages: [] });
-  host.ctx.setUsage({ tokens: 1000, contextWindow: 1_000_000, percent: 0.1 });
-  // Two tool calls in the turn, context now in the work tier.
-  host.ctx.setUsage({ tokens: 90_000, contextWindow: 1_000_000, percent: 9 });
-  await host.emit('tool_result', { toolName: 'read', input: { path: 'a.txt' }, isError: false });
-  await host.emit('tool_result', { toolName: 'read', input: { path: 'b.txt' }, isError: false });
-  await host.emit('agent_settled', { aborted: false });
-  await delay(30);
-  const logFile = path.join(host.dataDir, 'log.jsonl');
-  assert.equal(readJsonl(logFile).some((l) => l.result === 'self-check'), true);
-  assert.equal(host.sent.at(-1).message.customType, 'self-compact-check');
-
-  // The check run answers skip: ...
-  host.ctx.branch.push({ type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'skip: waiting for user reply' }] } });
-  await host.emit('before_agent_start', { messageType: 'custom', message: { customType: 'self-compact-check' }, systemPromptOptions: { skills: [] } });
-  await host.emit('agent_settled', { aborted: false });
-  await delay(20);
-  const declined = readJsonl(logFile).find((l) => l.result === 'self-check:declined');
-  assert.ok(declined);
-  assert.equal(declined.reason, 'waiting for user reply');
-});
-
-test('loadConfig merges project settings over global', () => {
-  const home = tmp('cfg');
-  const agentDir = path.join(home, 'agent');
-  fs.mkdirSync(agentDir, { recursive: true });
-  fs.writeFileSync(path.join(agentDir, 'settings.json'), JSON.stringify({ selfCompact: { floorCalls: 12 } }), 'utf8');
-  fs.mkdirSync(path.join(home, '.pi'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.pi', 'settings.json'), JSON.stringify({ selfCompact: { language: 'zh' } }), 'utf8');
-  assert.deepEqual(loadConfig(home, agentDir), { floorCalls: 12, language: 'zh' });
-});
-
-test('k() formatting', () => {
-  assert.equal(k(145_000), '145k');
-});
-
-test('fmtTokens formats compact labels', () => {
-  assert.equal(fmtTokens(999), '999');
-  assert.equal(fmtTokens(620_000), '620k');
-  assert.equal(fmtTokens(1_250_000), '1.3M');
-});
-
-test('config validates strategy and new knobs', () => {
-  const cfg = resolveConfig({ strategy: 'handoff', hardBlock: false, pruneKeepRecent: 2 });
-  assert.equal(cfg.strategy, 'handoff');
-  assert.equal(cfg.hardBlock, false);
-  assert.equal(cfg.pruneKeepRecent, 2);
-  assert.throws(() => resolveConfig({ strategy: 'magic' }), TypeError);
-  assert.throws(() => resolveConfig({ pruneKeepRecent: -1 }), TypeError);
 });
 
 test('recall records include compacted messages and search matches by keyword, regex and entry id', () => {
@@ -431,166 +235,342 @@ test('recall records include compacted messages and search matches by keyword, r
   assert.equal(searchRecall(entries, { query: 'nope-nothing' }, S), S.recallEmpty);
 });
 
-test('pruneToolResults keeps recent, error and small results, stubs large old ones', () => {
-  const cfg = resolveConfig({ pruneKeepRecent: 2, pruneMinChars: 100 });
-  const big = 'x'.repeat(500);
-  const messages = [
-    { role: 'toolResult', toolName: 'read', content: [{ type: 'text', text: big }], isError: false },
-    { role: 'toolResult', toolName: 'read', content: [{ type: 'text', text: big }], isError: true },
-    { role: 'toolResult', toolName: 'read', content: [{ type: 'text', text: 'small' }], isError: false },
-    { role: 'toolResult', toolName: 'read', content: [{ type: 'text', text: big }], isError: false },
-    { role: 'toolResult', toolName: 'read', content: [{ type: 'text', text: big }], isError: false },
-    { role: 'user', content: 'hi' },
-  ];
-  const res = pruneToolResults(messages, cfg);
-  assert.equal(res.pruned, 1);
-  assert.equal(res.chars, 500);
-  assert.match(res.messages[0].content[0].text, /self-compact pruned/);
-  assert.match(res.messages[1].content[0].text, /^x+$/); // error stays intact
-  assert.match(res.messages[3].content[0].text, /^x+$/); // recent stay intact
+// ---- extension against a fake Pi host ----
+
+const usageOf = (input) => ({ input, output: 10, cacheRead: 0, cacheWrite: 0, totalTokens: input + 10, cost: { total: 0 } });
+const FAST = { settleMs: 1, retryMs: 1, quietRetryMs: 1 };
+const HANDOFF = { node: 'tests green -> ship', next_step: 'open the MR', standing_orders: ['不要 git push'], pending: ['CI wait'], language: { chat: 'Chinese' } };
+
+/** answer: what the model says to the private question (string or async function); compactErrors: failures before a success. */
+function makeHost(name, { config = {}, answer = 'WAIT: busy', compactErrors = [], mode = 'rpc' } = {}) {
+  const home = tmp(name);
+  const dataDir = path.join(home, 'data');
+  const agent = path.join(home, 'agent');
+  fs.mkdirSync(agent, { recursive: true });
+  process.env.PI_CODING_AGENT_DIR = agent;
+  fs.writeFileSync(path.join(agent, 'settings.json'), JSON.stringify({
+    selfCompact: { language: 'en', dataDir, quietAfterMin: 0.0002, ...config },
+  }), 'utf8');
+
+  const handlers = new Map();
+  const host = {
+    dataDir, tools: new Map(), commands: new Map(), sent: [], asked: [], usages: [], compactions: [], statuses: [], notices: [],
+    active: ['read', 'bash'], tokens: 1_000, idle: true, queued: false,
+    branch: [{ type: 'message', message: { role: 'user', content: 'hello there' } }],
+  };
+  const model = { provider: 'p', id: 'm', contextWindow: 1_000_000, cost: OPUS };
+  const ctx = {
+    mode, model,
+    modelRegistry: {
+      find: () => model,
+      streamSimple(m, context, options) {
+        host.asked.push({ model: m, context, options });
+        return {
+          async result() {
+            const text = typeof answer === 'function' ? await answer(host.asked.length) : answer;
+            return { role: 'assistant', provider: 'p', model: 'm', stopReason: 'stop', content: [{ type: 'text', text }], usage: usageOf(9) };
+          },
+        };
+      },
+    },
+    ui: { setStatus: (_key, text) => host.statuses.push(text), notify: (text) => host.notices.push(text) },
+    sessionManager: {
+      getSessionId: () => 's1', getSessionFile: () => '/s/s1.jsonl', getCwd: () => home, getBranch: () => host.branch, getEntries: () => host.branch,
+    },
+    getSystemPrompt: () => 'SYS',
+    getContextUsage: () => ({ tokens: host.tokens, contextWindow: 1_000_000 }),
+    isIdle: () => host.idle,
+    hasPendingMessages: () => host.queued,
+    async compact(options) {
+      host.compactions.push(options);
+      const before = await host.emit('session_before_compact', { preparation: { firstKeptEntryId: 'e1', tokensBefore: host.tokens } });
+      const error = compactErrors.shift();
+      if (error) return void setTimeout(() => options.onError(new Error(error)), 0);
+      host.replaced = before?.compaction;
+      host.branch.push({ type: 'compaction', summary: 'S' });
+      host.tokens = null;
+      await host.emit('session_compact', { reason: 'manual', compactionEntry: { tokensBefore: 1 } });
+      setTimeout(() => options.onComplete({}), 0);
+      return undefined;
+    },
+  };
+  host.ctx = ctx;
+  host.emit = async (event, payload = {}) => {
+    let last;
+    for (const handler of handlers.get(event) ?? []) last = (await handler({ type: event, ...payload }, ctx)) ?? last;
+    return last;
+  };
+  host.log = () => readJsonl(path.join(dataDir, 'log.jsonl'));
+  host.results = () => host.log().map((l) => l.result);
+  /** One user turn that ends with the context at `tokens`. */
+  host.turn = async (tokens, { settle = true } = {}) => {
+    await host.emit('input');
+    const start = await host.emit('before_agent_start', { messageType: 'user', systemPromptOptions: {} });
+    await host.emit('agent_start');
+    await host.emit('context_with_system', { messages: [{ role: 'system', content: 'SYS' }, { role: 'user', content: 'hello there' }] });
+    host.tokens = tokens;
+    await host.emit('turn_end', {
+      message: { role: 'assistant', content: [{ type: 'text', text: 'done' }], provider: 'p', model: 'm', thinkingLevel: 'high', stopReason: 'stop', usage: usageOf(tokens) },
+      toolResults: [],
+    });
+    if (settle) await host.emit('agent_settled', { aborted: false });
+    return start?.message?.content;
+  };
+  host.call = async (args) => (await host.tools.get('compact_now').execute('c1', args, undefined, undefined, ctx)).content[0].text;
+  host.toolResult = () => host.emit('tool_result', { toolName: 'read', toolCallId: 't', content: [{ type: 'text', text: 'data' }] });
+  apply({
+    on: (event, handler) => handlers.set(event, [...(handlers.get(event) ?? []), handler]),
+    registerTool: (def) => host.tools.set(def.name, def),
+    registerCommand: (command, options) => host.commands.set(command, options),
+    sendMessage: (message, options) => host.sent.push({ message, options }),
+    appendUsage: (entry) => host.usages.push(entry),
+    getActiveTools: () => [...host.active],
+    getAllTools: () => [...host.tools.values()],
+    setActiveTools: (names) => { host.active = [...names]; },
+    getSettings: () => ({}),
+  }, FAST);
+  return host;
+}
+
+test('quiet COMPACT: asks behind the unchanged prefix, compacts with the notes, submits nothing', async () => {
+  const host = makeHost('compact', { answer: 'COMPACT: closed\nKEEP-42' });
+  await host.emit('session_start');
+  assert.deepEqual(host.active, ['read', 'bash', 'compact_now', 'self_compact_recall']);
+  await host.turn(150_000);
+  await until(() => host.results().includes('quiet'), 'quiet compaction');
+  const [{ context, options }] = host.asked;
+  assert.deepEqual(context.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user']);
+  assert.match(context.messages.at(-1).content[0].text, /exactly COMPACT or WAIT/);
+  assert.equal(options.reasoning, 'high');
+  assert.equal(options.sessionId, 's1');
+  assert.equal(options.disableContinuation, true);
+  assert.equal(host.compactions.length, 1);
+  assert.match(host.compactions[0].customInstructions, /KEEP-42/);
+  assert.equal(host.usages.length, 1);
+  assert.equal(JSON.stringify(host.usages).includes('KEEP-42'), false);
+  await delay(20);
+  assert.equal(host.sent.length, 0);
+  // The next user prompt carries one line, once; its usage is the new P sample.
+  const note = await host.turn(40_000);
+  assert.match(note, /^\[self-compact\] The context was compacted while the session was quiet.*self_compact_recall.*Language rules still apply: Chat: English$/);
+  assert.equal(await host.turn(41_000), undefined);
+  assert.equal(loadProfile(path.join(host.dataDir, 'profile.json')).global.p, 40_000);
 });
 
-test('hardBlock blocks other tools at the urgent tier and while a compaction is pending', async () => {
-  const host = setupFakeHost('hardblock', { debounceMs: 600_000, maxIdleWaitMs: 600_000 });
-  await host.emit('session_start', { reason: 'startup' });
-  host.ctx.setUsage({ tokens: 50_000, contextWindow: 1_000_000, percent: 5 });
-  assert.equal(await host.emit('tool_call', { toolName: 'bash', input: { command: 'ls' }, toolCallId: 't1' }), undefined);
-  host.ctx.setUsage({ tokens: 400_000, contextWindow: 1_000_000, percent: 40 });
-  const blocked = await host.emit('tool_call', { toolName: 'bash', input: { command: 'ls' }, toolCallId: 't2' });
-  assert.equal(blocked.block, true);
-  assert.match(blocked.reason, /compact_now/);
-  assert.equal(await host.emit('tool_call', { toolName: 'compact_now', input: {}, toolCallId: 't3' }), undefined);
-  // A pending request also blocks other tools until the turn ends.
-  await host.emit('before_agent_start', { messageType: 'user', prompt: 'go', systemPromptOptions: { skills: [] } });
-  await host.tools.get('compact_now').execute('c1', { node: 'n', next_step: 'go' }, undefined, undefined, host.ctx);
-  const pendingBlock = await host.emit('tool_call', { toolName: 'read', input: { path: 'a' }, toolCallId: 't4' });
-  assert.equal(pendingBlock.block, true);
-  assert.match(pendingBlock.reason, /scheduled/);
-});
-
-test('pruned results stay pruned after usage drops, and grow only past the node tier', async () => {
-  const host = setupFakeHost('prune-sticky', { pruneMinChars: 100 });
-  await host.emit('session_start', { reason: 'startup' });
-  const result = (i) => ({ role: 'toolResult', toolCallId: `c${i}`, toolName: 'bash', content: [{ type: 'text', text: 'y'.repeat(500) }], isError: false });
-  const stubs = (out) => (out?.messages ?? []).filter((m) => /self-compact pruned/.test(m.content?.[0]?.text ?? '')).map((m) => m.toolCallId);
-  host.ctx.setUsage({ tokens: 250_000, contextWindow: 1_000_000, percent: 25 });
-  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5].map(result) })), ['c0', 'c1']);
-  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
-  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5, 6].map(result) })), ['c0', 'c1']);
-  host.ctx.setUsage({ tokens: 250_000, contextWindow: 1_000_000, percent: 25 });
-  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5, 6].map(result) })), ['c0', 'c1', 'c2']);
-  await host.emit('session_compact', { reason: 'manual' });
-  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
-  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5, 6].map(result) })), []);
-});
-
-test('compact_now is accepted after a hard block even when usage reads below the floor', async () => {
-  const host = setupFakeHost('hardblock-escape', { debounceMs: 600_000, maxIdleWaitMs: 600_000 });
-  await host.emit('session_start', { reason: 'startup' });
-  await host.emit('before_agent_start', { messageType: 'user', prompt: 'go', systemPromptOptions: { skills: [] } });
-  const compact = (id) => host.tools.get('compact_now').execute(id, { node: 'n', next_step: 'go' }, undefined, undefined, host.ctx);
-  host.ctx.setUsage({ tokens: 30_000, contextWindow: 1_000_000, percent: 3 });
-  await compact('c1');
-  assert.equal(host.api.queued.get('s1'), undefined);
-  host.ctx.setUsage({ tokens: 400_000, contextWindow: 1_000_000, percent: 40 });
-  assert.equal((await host.emit('tool_call', { toolName: 'bash', input: {}, toolCallId: 't1' })).block, true);
-  host.ctx.setUsage({ tokens: 30_000, contextWindow: 1_000_000, percent: 3 });
-  await compact('c2');
-  assert.ok(host.api.queued.get('s1'));
-  assert.equal(readJsonl(path.join(host.dataDir, 'log.jsonl')).some((l) => l.result === 'gate:hard-block'), true);
-});
-
-test('strategy handoff answers session_before_compact with the handoff document as the summary', async () => {
-  const host = setupFakeHost('handoff', { strategy: 'handoff', debounceMs: 600_000, maxIdleWaitMs: 600_000 });
-  await host.emit('session_start', { reason: 'startup' });
-  await host.emit('before_agent_start', { messageType: 'user', prompt: 'hello', systemPromptOptions: { skills: [] } });
-  await host.emit('context', { messages: [] });
-  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
-  await host.tools.get('compact_now').execute('c1', { node: 'milestone x', next_step: 'go' }, undefined, undefined, host.ctx);
-  const request = host.api.queued.get('s1');
-  assert.equal(request.strategy, 'handoff');
-  request.fulfilled = true; // as if runCompaction had started
-  const result = await host.emit('session_before_compact', {
-    reason: 'manual',
-    willRetry: false,
-    preparation: { firstKeptEntryId: 'entry-1', tokensBefore: 60_000 },
-  });
-  assert.ok(result?.compaction);
-  assert.equal(result.compaction.firstKeptEntryId, 'entry-1');
-  assert.equal(result.compaction.tokensBefore, 60_000);
-  assert.match(result.compaction.summary, /Handoff: milestone x/);
-  assert.equal(readJsonl(path.join(host.dataDir, 'log.jsonl')).some((l) => l.result === 'handoff-summary'), true);
-});
-
-test('context prunes old large tool results past the node tier and reports footer status', async () => {
-  const host = setupFakeHost('prune', { pruneMinChars: 100 });
-  await host.emit('session_start', { reason: 'startup' });
-  assert.equal(host.statuses.some((s) => s.key === 'self-compact' && s.text.startsWith('🗜️')), true);
-  host.ctx.setUsage({ tokens: 250_000, contextWindow: 1_000_000, percent: 25 });
-  const big = 'y'.repeat(500);
-  const messages = Array.from({ length: 6 }, () => ({ role: 'toolResult', toolName: 'bash', content: [{ type: 'text', text: big }], isError: false }));
-  const out = await host.emit('context', { messages });
-  assert.ok(out?.messages);
-  const toolMsgs = out.messages.filter((m) => m.role === 'toolResult');
-  assert.equal(toolMsgs.length, 6);
-  assert.match(toolMsgs[0].content[0].text, /self-compact pruned/);
-  assert.match(toolMsgs[1].content[0].text, /self-compact pruned/);
-  assert.match(toolMsgs[5].content[0].text, /^y+$/);
-  assert.equal(readJsonl(path.join(host.dataDir, 'log.jsonl')).some((l) => l.result === 'prune' && l.count === 2), true);
-  assert.equal(host.statuses.at(-1).text.includes('due'), true);
-});
-
-test('self_compact_recall tool reads raw entries through the session manager', async () => {
-  const host = setupFakeHost('recall');
-  await host.emit('session_start', { reason: 'startup' });
-  host.ctx.entries = [
-    { id: 'a1', timestamp: 't1', type: 'message', message: { role: 'user', content: 'cache MIGRATE_TOKEN_42' } },
-    { id: 'a2', timestamp: 't2', type: 'compaction', summary: 'folded summary' },
-  ];
-  const recall = host.tools.get('self_compact_recall');
-  const res = await recall.execute('r1', { query: 'MIGRATE_TOKEN' }, undefined, undefined, host.ctx);
-  assert.match(res.content[0].text, /entry a1/);
-});
-
-test('/self-compact now queues and compacts without the model picking the tool', async () => {
-  const host = setupFakeHost('manual');
-  await host.emit('session_start', { reason: 'startup' });
-  const cmd = host.commands.get('self-compact');
-  assert.ok(cmd?.handler);
-  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
-  await cmd.handler('now manual milestone', host.ctx);
-  const request = host.api.queued.get('s1');
-  assert.ok(request);
-  assert.equal(request.handoff.node, 'manual milestone');
-  assert.equal(request.userRequested, true);
-  const logFile = path.join(host.dataDir, 'log.jsonl');
-  assert.equal(readJsonl(logFile).at(-1).result, 'queued');
-  assert.equal(readJsonl(logFile).at(-1).manual, true);
-  await host.emit('agent_settled', { aborted: false });
+test('quiet WAIT: does not compact, asks again only after 10K more', async () => {
+  const host = makeHost('wait', { answer: 'WAIT: debugging' });
+  await host.emit('session_start');
+  await host.turn(150_000);
+  await until(() => host.results().includes('judge:wait'), 'verdict');
   await delay(40);
-  assert.equal(readJsonl(logFile).some((l) => l.result === 'done'), true);
-  assert.equal(host.sent.at(-1).message.customType, 'self-compact-continuation');
+  assert.equal(host.compactions.length, 0);
+  assert.equal(host.sent.length, 0);
+  await host.turn(159_000);
+  await delay(40);
+  assert.equal(host.asked.length, 1);
+  await host.turn(160_000);
+  await until(() => host.asked.length === 2, 'second question');
+  await delay(40);
+  assert.equal(host.compactions.length, 0);
 });
 
-test('trigger.json written by a file tool queues a compaction without the tool being callable', async () => {
-  const host = setupFakeHost('trigger');
-  await host.emit('session_start', { reason: 'startup' });
-  await host.emit('before_agent_start', { messageType: 'user', prompt: 'trigger now', systemPromptOptions: { skills: [] } });
-  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
-  const trig = path.join(host.dataDir, 'trigger.json');
-  fs.writeFileSync(trig, JSON.stringify({ node: 'chat-triggered milestone', next_step: 'reply CONTINUATION-OK' }), 'utf8');
-  await host.emit('tool_result', { toolName: 'write', input: { path: trig }, isError: false });
-  assert.equal(fs.existsSync(trig), false);
-  const request = host.api.queued.get('s1');
-  assert.ok(request);
-  assert.equal(request.handoff.node, 'chat-triggered milestone');
-  assert.equal(request.handoff.next_step, 'reply CONTINUATION-OK');
-  const log = readJsonl(path.join(host.dataDir, 'log.jsonl'));
-  assert.equal(log.some((l) => l.result === 'trigger'), true);
-  assert.equal(log.some((l) => l.result === 'queued' && l.manual === true), true);
+test('no usable verdict or a failed request: no compaction', async () => {
+  for (const answer of ['Probably fine to compact.', async () => { throw new Error('529'); }]) {
+    const host = makeHost('noverdict', { answer });
+    await host.emit('session_start');
+    await host.turn(150_000);
+    await until(() => host.results().includes('judge:failed'), 'failed verdict');
+    await delay(30);
+    assert.equal(host.compactions.length, 0);
+  }
+});
+
+test('input during the question voids the verdict', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const host = makeHost('void', { answer: async () => { await gate; return 'COMPACT: closed'; } });
+  await host.emit('session_start');
+  await host.turn(150_000);
+  await until(() => host.asked.length === 1, 'question');
+  await host.emit('input');
+  assert.equal(host.asked[0].options.signal.aborted, true);
+  release();
+  await until(() => host.results().includes('judge:void'), 'void');
+  await delay(20);
+  assert.equal(host.compactions.length, 0);
+});
+
+test('quiet compaction retries once without asking again', async () => {
+  const host = makeHost('retry', { answer: 'COMPACT: closed\nKEEP-42', compactErrors: ['overloaded'] });
+  await host.emit('session_start');
+  await host.turn(150_000);
+  await until(() => host.results().includes('quiet'), 'retried compaction');
+  assert.equal(host.asked.length, 1);
+  assert.equal(host.compactions.length, 2);
+  assert.match(host.compactions[1].customInstructions, /KEEP-42/);
+
+  const final = makeHost('final', { answer: 'COMPACT: closed', compactErrors: ['Nothing to compact (session too small)'] });
+  await final.emit('session_start');
+  await final.turn(150_000);
+  await until(() => final.results().includes('quiet:failed'), 'final failure');
+  await delay(30);
+  assert.equal(final.compactions.length, 1);
+  assert.equal(await final.turn(151_000), undefined);
+});
+
+test('nothing is asked below the line, after Esc, with quietCompact off, in print mode or with a queued message', async () => {
+  const cases = [
+    [{}, (h) => h.turn(60_000)],
+    [{}, async (h) => { await h.turn(150_000, { settle: false }); await h.emit('agent_settled', { aborted: true }); }],
+    [{ config: { quietCompact: false } }, (h) => h.turn(150_000)],
+    [{ mode: 'print' }, (h) => h.turn(150_000)],
+    [{}, (h) => { h.queued = true; return h.turn(150_000); }],
+  ];
+  for (const [options, act] of cases) {
+    const host = makeHost('silent', options);
+    await host.emit('session_start');
+    await act(host);
+    await delay(40);
+    assert.equal(host.asked.length, 0);
+  }
+});
+
+test('steer: one line in the tool result, repeated after 5% growth, none while a request is queued', async () => {
+  const host = makeHost('steer');
+  await host.emit('session_start');
+  await host.turn(100_000, { settle: false });
+  assert.equal(await host.toolResult(), undefined);
+  host.tokens = 170_000;
+  const steered = await host.toolResult();
+  assert.equal(steered.content[0].text, 'data');
+  assert.match(steered.content[1].text, /next safe step.*You judge the moment/);
+  host.tokens = 200_000;
+  assert.equal(await host.toolResult(), undefined);
+  host.tokens = 220_000;
+  assert.ok(await host.toolResult());
+  await host.call(HANDOFF);
+  host.tokens = 400_000;
+  assert.equal(await host.toolResult(), undefined);
+});
+
+test('compact_now: refused below the floor, else compacts after the turn and resumes', async () => {
+  const host = makeHost('flow');
+  await host.emit('session_start');
+  await host.turn(50_000, { settle: false });
+  assert.match(await host.call(HANDOFF), /denied: context is 50k/);
+  assert.match(await host.call({ ...HANDOFF, user_requested: true }), /user_requested counts only/);
+  assert.match(await host.call({ node: 'n' }), /missing required field\(s\) next_step/);
+  host.tokens = 90_000;
+  assert.match(await host.call(HANDOFF), /scheduled/);
+  assert.match(await host.call(HANDOFF), /already scheduled/);
+  assert.match(fs.readFileSync(host.log().find((l) => l.result === 'queued').file, 'utf8'), /Handoff: tests green -> ship/);
+  assert.equal(host.compactions.length, 0);
   await host.emit('agent_settled', { aborted: false });
-  await delay(40);
-  assert.equal(readJsonl(path.join(host.dataDir, 'log.jsonl')).some((l) => l.result === 'done'), true);
-  assert.equal(host.sent.at(-1).message.customType, 'self-compact-continuation');
-  assert.match(host.sent.at(-1).message.content, /reply CONTINUATION-OK/);
+  await until(() => host.sent.length === 1, 'continuation');
+  assert.match(host.compactions[0].customInstructions, /Handoff: tests green -> ship/);
+  assert.equal(host.replaced, undefined);
+  assert.deepEqual(host.sent[0].options, { deliverAs: 'followUp', triggerTurn: true });
+  assert.match(host.sent[0].message.content, /next: open the MR/);
+  assert.match(host.sent[0].message.content, /不要 git push/);
+  assert.equal(host.asked.length, 0);
+});
+
+test('compact_now below the floor is accepted when the user asked for it', async () => {
+  const host = makeHost('asked');
+  host.branch.push({ type: 'message', message: { role: 'user', content: 'please compact now' } });
+  await host.emit('session_start');
+  await host.turn(50_000, { settle: false });
+  assert.match(await host.call({ ...HANDOFF, user_requested: true }), /scheduled/);
+});
+
+test('compact_now: stale after more than three tool calls, dropped on Esc, retried on a passing error', async () => {
+  const stale = makeHost('stale');
+  await stale.emit('session_start');
+  await stale.turn(90_000, { settle: false });
+  await stale.call(HANDOFF);
+  for (let i = 0; i < 3; i += 1) assert.equal(await stale.toolResult(), undefined);
+  assert.match((await stale.toolResult()).content[1].text, /expired/);
+
+  const aborted = makeHost('aborted');
+  await aborted.emit('session_start');
+  await aborted.turn(90_000, { settle: false });
+  await aborted.call(HANDOFF);
+  await aborted.emit('agent_settled', { aborted: true });
+  await delay(20);
+  assert.equal(aborted.compactions.length, 0);
+
+  const retried = makeHost('retried', { compactErrors: ['overloaded'] });
+  await retried.emit('session_start');
+  await retried.turn(90_000, { settle: false });
+  await retried.call(HANDOFF);
+  await retried.emit('agent_settled', { aborted: false });
+  await until(() => retried.sent.length === 1, 'continuation after retry');
+  assert.equal(retried.compactions.length, 2);
+});
+
+test('a compaction Pi runs first replaces the queued one; the work still resumes', async () => {
+  const host = makeHost('preempted');
+  await host.emit('session_start');
+  await host.turn(90_000, { settle: false });
+  await host.call(HANDOFF);
+  await host.emit('session_compact', { reason: 'threshold' });
+  await host.emit('agent_settled', { aborted: false });
+  await until(() => host.sent.length === 1, 'continuation');
+  assert.equal(host.compactions.length, 0);
+});
+
+test("Pi's own compactions are never cancelled or replaced", async () => {
+  const host = makeHost('host', { config: { strategy: 'handoff' } });
+  await host.emit('session_start');
+  await host.turn(90_000, { settle: false });
+  await host.call(HANDOFF);
+  assert.equal(await host.emit('session_before_compact', { reason: 'threshold', preparation: { firstKeptEntryId: 'e', tokensBefore: 1 } }), undefined);
+});
+
+test('strategy handoff: the handoff is the summary', async () => {
+  const host = makeHost('strategy', { config: { strategy: 'handoff' } });
+  await host.emit('session_start');
+  await host.turn(90_000, { settle: false });
+  await host.call(HANDOFF);
+  await host.emit('agent_settled', { aborted: false });
+  await until(() => host.sent.length === 1, 'continuation');
+  assert.match(host.replaced.summary, /Handoff: tests green -> ship/);
+  assert.equal(host.replaced.firstKeptEntryId, 'e1');
+});
+
+test('/self-compact shows the lines; "now" compacts without a question or a prompt', async () => {
+  const host = makeHost('command');
+  await host.emit('session_start');
+  await host.turn(50_000);
+  const { handler } = host.commands.get('self-compact');
+  await handler('', host.ctx);
+  assert.match(host.notices.at(-1), /50k \/ 1\.0M.*\n.*quiet/);
+  await handler('now', host.ctx);
+  assert.equal(host.compactions.length, 1);
+  assert.equal(host.asked.length, 0);
+  assert.equal(host.sent.length, 0);
+});
+
+test('status footer and recall tool', async () => {
+  const host = makeHost('status');
+  await host.emit('session_start');
+  assert.match(host.statuses.at(-1), /to quiet line/);
+  await host.turn(150_000, { settle: false });
+  assert.match(host.statuses.at(-1), /15%, compacts when quiet/);
+  const found = await host.tools.get('self_compact_recall').execute('r', { query: 'hello' }, undefined, undefined, host.ctx);
+  assert.match(found.content[0].text, /hello there/);
+});
+
+test('disabled and subagent sessions stay untouched', async () => {
+  const off = makeHost('off', { config: { enabled: false } });
+  await off.emit('session_start');
+  assert.deepEqual(off.active, ['read', 'bash']);
+  process.env.PI_SUBAGENT_CHILD = '1';
+  try {
+    const child = makeHost('child');
+    assert.equal(child.tools.size, 0);
+    assert.equal(child.commands.size, 0);
+  } finally {
+    delete process.env.PI_SUBAGENT_CHILD;
+  }
 });
