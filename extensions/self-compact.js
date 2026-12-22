@@ -351,21 +351,26 @@ export function searchRecall(entries, args = {}, S) {
  * Replace large old tool results with a short stub (transient, in the request only).
  * @param {object[]} messages - event.messages.
  * @param {object} config - resolved configuration.
+ * @param {{keys?: Set<string>, extend?: boolean}} [options] - keys remembers stubbed results so they stay
+ *   stubbed on later requests; extend=false re-applies those only.
  * @returns {{messages: object[], pruned: number, chars: number}} result.
  */
-export function pruneToolResults(messages, config) {
+export function pruneToolResults(messages, config, { keys = new Set(), extend = true } = {}) {
   const list = Array.isArray(messages) ? messages : [];
   const resultIdx = [];
   for (let i = 0; i < list.length; i += 1) if (list[i]?.role === 'toolResult') resultIdx.push(i);
-  if (resultIdx.length <= config.pruneKeepRecent) return { messages: list, pruned: 0, chars: 0 };
+  if (resultIdx.length <= config.pruneKeepRecent && keys.size === 0) return { messages: list, pruned: 0, chars: 0 };
   const recent = new Set(resultIdx.slice(-config.pruneKeepRecent));
   let pruned = 0;
   let chars = 0;
   let changed = false;
   const next = list.map((msg, i) => {
-    if (msg?.role !== 'toolResult' || recent.has(i) || msg.isError === true) return msg;
+    if (msg?.role !== 'toolResult' || msg.isError === true) return msg;
+    const key = String(msg.toolCallId ?? `#${i}`);
+    if (!keys.has(key) && (!extend || recent.has(i))) return msg;
     const text = textOf(msg.content);
     if (text.length < config.pruneMinChars) return msg;
+    keys.add(key);
     pruned += 1;
     chars += text.length;
     changed = true;
@@ -424,6 +429,8 @@ export function apply(pi) {
         post: undefined,
         lastCompactionFromTokens: undefined,
         lastPruneCount: 0,
+        prunedKeys: new Set(),
+        hardBlocked: false,
         lastStatus: undefined,
         runFirstCall: false,
         runIsHuman: false,
@@ -762,6 +769,8 @@ export function apply(pi) {
         st.checkedAt.clear();
         st.lastCompactionFromTokens = beforeTokens;
         st.lastPruneCount = 0;
+        st.prunedKeys = new Set();
+        st.hardBlocked = false;
         if (request.handoff.language) {
           st.langTurns = LANG_REINFORCE_TURNS;
           st.driftExpect = chatClass(request.handoff.language.chat);
@@ -908,6 +917,11 @@ export function apply(pi) {
         const recent = userTexts.slice(-RECENT_USER_MESSAGES);
         let decision = evaluate(m, t, activeRt.config.enabled, activeRt.language, { cold });
         let userGate = false;
+        // The hard block told the model to compact, so the floor must not refuse it.
+        if (!decision.ok && st.hardBlocked && decision.reason !== 'disabled') {
+          decision = { ok: true };
+          activeRt.log({ session: id, node: handoff.node, pct: round(m.pct), result: 'gate:hard-block' });
+        }
         if (!decision.ok && !cold && decision.reason === 'below-floor' && args?.user_requested === true) {
           if (activeRt.config.userRequested && userAskedToCompact(recent.at(-1) ?? '')) {
             userGate = true;
@@ -1235,6 +1249,9 @@ export function apply(pi) {
         fromExtension: event.fromExtension === true,
         tokensBefore: event.compactionEntry?.tokensBefore,
       });
+      const st = stateOf(rt.sessionId);
+      st.prunedKeys = new Set();
+      st.hardBlocked = false;
     } catch {
       // Ignore.
     }
@@ -1352,8 +1369,11 @@ export function apply(pi) {
       // Prune large old tool outputs once the context is past the node tier (request-only, the session keeps everything).
       let messages = event.messages;
       let prunedInfo;
-      if (measured && rt.config.prune && measured.m.used >= measured.t.node) {
-        const res = pruneToolResults(event.messages, rt.config);
+      // Stubbed results stay stubbed until a compaction: dropping back under the tier must not restore them,
+      // or usage flips between the pruned and the full size on every other request.
+      const extend = Boolean(measured && measured.m.used >= measured.t.node);
+      if (rt.config.prune && (extend || st.prunedKeys.size > 0)) {
+        const res = pruneToolResults(event.messages, rt.config, { keys: st.prunedKeys, extend });
         if (res.pruned > 0) {
           messages = res.messages;
           prunedInfo = res;
@@ -1403,7 +1423,11 @@ export function apply(pi) {
         return undefined;
       }
       const t = tiersFor(ctx, rt, st, m.window);
-      if (m.used < t.urgent) return undefined;
+      if (m.used < t.urgent) {
+        st.hardBlocked = false;
+        return undefined;
+      }
+      st.hardBlocked = true;
       rt.log({ session: id, result: 'hard-block', tool: event.toolName, pct: round(m.pct) });
       return { block: true, reason: rt.S.hardBlock(round(m.pct)) };
     } catch {

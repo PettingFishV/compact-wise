@@ -468,6 +468,38 @@ test('hardBlock blocks other tools at the urgent tier and while a compaction is 
   assert.match(pendingBlock.reason, /scheduled/);
 });
 
+test('pruned results stay pruned after usage drops, and grow only past the node tier', async () => {
+  const host = setupFakeHost('prune-sticky', { pruneMinChars: 100 });
+  await host.emit('session_start', { reason: 'startup' });
+  const result = (i) => ({ role: 'toolResult', toolCallId: `c${i}`, toolName: 'bash', content: [{ type: 'text', text: 'y'.repeat(500) }], isError: false });
+  const stubs = (out) => (out?.messages ?? []).filter((m) => /self-compact pruned/.test(m.content?.[0]?.text ?? '')).map((m) => m.toolCallId);
+  host.ctx.setUsage({ tokens: 250_000, contextWindow: 1_000_000, percent: 25 });
+  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5].map(result) })), ['c0', 'c1']);
+  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
+  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5, 6].map(result) })), ['c0', 'c1']);
+  host.ctx.setUsage({ tokens: 250_000, contextWindow: 1_000_000, percent: 25 });
+  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5, 6].map(result) })), ['c0', 'c1', 'c2']);
+  await host.emit('session_compact', { reason: 'manual' });
+  host.ctx.setUsage({ tokens: 60_000, contextWindow: 1_000_000, percent: 6 });
+  assert.deepEqual(stubs(await host.emit('context', { messages: [0, 1, 2, 3, 4, 5, 6].map(result) })), []);
+});
+
+test('compact_now is accepted after a hard block even when usage reads below the floor', async () => {
+  const host = setupFakeHost('hardblock-escape', { debounceMs: 600_000, maxIdleWaitMs: 600_000 });
+  await host.emit('session_start', { reason: 'startup' });
+  await host.emit('before_agent_start', { messageType: 'user', prompt: 'go', systemPromptOptions: { skills: [] } });
+  const compact = (id) => host.tools.get('compact_now').execute(id, { node: 'n', next_step: 'go' }, undefined, undefined, host.ctx);
+  host.ctx.setUsage({ tokens: 30_000, contextWindow: 1_000_000, percent: 3 });
+  await compact('c1');
+  assert.equal(host.api.queued.get('s1'), undefined);
+  host.ctx.setUsage({ tokens: 400_000, contextWindow: 1_000_000, percent: 40 });
+  assert.equal((await host.emit('tool_call', { toolName: 'bash', input: {}, toolCallId: 't1' })).block, true);
+  host.ctx.setUsage({ tokens: 30_000, contextWindow: 1_000_000, percent: 3 });
+  await compact('c2');
+  assert.ok(host.api.queued.get('s1'));
+  assert.equal(readJsonl(path.join(host.dataDir, 'log.jsonl')).some((l) => l.result === 'gate:hard-block'), true);
+});
+
 test('strategy handoff answers session_before_compact with the handoff document as the summary', async () => {
   const host = setupFakeHost('handoff', { strategy: 'handoff', debounceMs: 600_000, maxIdleWaitMs: 600_000 });
   await host.emit('session_start', { reason: 'startup' });

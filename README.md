@@ -77,8 +77,8 @@ pi install <clone 目录>
 | `turnEndCheck` | `true` | 轮末自检单独开关 |
 | `userRequested` | `true` | 用户最新消息明确要求压缩时，`user_requested: true` 可在门槛下放行 |
 | `strategy` | `summary` | `summary`：Pi 摘要器 + 交接单作为 customInstructions；`handoff`：直接把交接单文档当压缩摘要（`session_before_compact`），不调摘要模型，省一次全量 prefill |
-| `hardBlock` | `true` | 到紧急档（或压缩已排队）时，`tool_call` 封锁除 `compact_now` 外的全部工具 |
-| `prune` | `true` | 过节点档后，在请求里把大的旧 tool 结果替换成短 stub（会话原文保留，可 recall） |
+| `hardBlock` | `true` | 到紧急档（或压缩已排队）时，`tool_call` 封锁除 `compact_now` 外的全部工具；封锁后 `compact_now` 不受门槛限制 |
+| `prune` | `true` | 过节点档后，在请求里把大的旧 tool 结果替换成短 stub（会话原文保留，可 recall）；裁过的保持裁掉，直到压缩 |
 | `pruneKeepRecent` / `pruneMinChars` | `4` / `4000` | 保留最近 N 个 tool 结果不剪；小于该字符数不剪 |
 | `status` | `true` | footer 状态条：`🗜️ N× · 620k to compact` / `due 82%` / `pending` / `compacted from 208k` |
 | `recall` | `true` | 注册只读工具 `self_compact_recall`，按关键词/正则/entry id 查会话原始历史（含已折进摘要的旧消息） |
