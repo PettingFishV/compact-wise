@@ -1,0 +1,42 @@
+{
+  "name": "pi-self-compact",
+  "version": "0.1.0",
+  "description": "Agent-initiated compaction for Pi Coding Agent: the model picks the milestone, writes the handoff, Pi compaction runs after the turn, and work resumes by itself.",
+  "type": "module",
+  "main": "extensions/self-compact.js",
+  "files": [
+    "extensions",
+    "lib",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "pi",
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "compaction",
+    "context-management",
+    "context-window",
+    "handoff"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/self-compact.js"
+    ]
+  },
+  "license": "MIT OR Apache-2.0",
+  "author": "w21180239",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --import ./tests/register.mjs --test tests/logic.test.mjs",
+    "test:e2e": "node tests/e2e/run-e2e.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  }
+}
