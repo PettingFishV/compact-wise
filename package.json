@@ -1,6 +1,6 @@
 {
   "name": "pi-self-compact",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Model-judged compaction for Pi Coding Agent: when a large session goes quiet the model is asked privately whether to compact; in long tasks it calls compact_now and work resumes by itself.",
   "type": "module",
   "main": "extensions/self-compact.js",

@@ -335,6 +335,8 @@ export function apply(pi, timing = {}) {
     log({ result: failure ? 'quiet:failed' : 'quiet', trigger, tokens: m?.tokens, ...(failure ? { reason: failure } : {}) });
     if (failure) {
       s.quietNote = false;
+      // Final at this size: another question would end the same way until the context has grown.
+      if (trigger === 'quiet' && FINAL.test(failure)) s.waitedAt = m.tokens;
       if (trigger === 'quiet' && !isRetry && seq === s.seq && !FINAL.test(failure)) {
         later(T.quietRetryMs, () => runQuiet(ctx, { trigger, notes: judged, isRetry: true }));
       }
@@ -371,8 +373,18 @@ export function apply(pi, timing = {}) {
         return;
       }
       dropPending(p, { result: 'failed', reason: failure });
-      if (!/cancelled/i.test(failure)) s.notes.push(rt.S.failed(failure));
       updateStatus(ctx);
+      if (/cancelled/i.test(failure)) return;
+      if (p.userSpoke) {
+        s.notes.push(rt.S.failed(failure));
+        return;
+      }
+      // compact_now ended the turn, so without this the task stops halfway.
+      pi.sendMessage(
+        { customType: 'self-compact-resume', content: rt.S.failedResume(failure, p.handoff.next_step), display: false },
+        { deliverAs: 'followUp', triggerTurn: true },
+      );
+      log({ result: 'resumed', node: p.handoff.node });
       return;
     }
     dropPending(p, { result: p.preempted ? 'preempted' : 'done', tokens: p.tokens });

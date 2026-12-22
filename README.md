@@ -3,7 +3,7 @@
 **Pi Coding Agent 版 self-compact：插件决定什么时候问，模型决定要不要压。**
 
 - **安静压缩**：上下文过了安静线、会话安静 3 分钟后，私下问模型一次现在是否合适。答 COMPACT 就压缩，压完不发任何 prompt；答 WAIT 就不压，上下文再涨 10K 才会再问。
-- **长任务中途**：过了提醒线，在工具结果末尾加一行，请模型在下一个安全步骤调用 `compact_now`。压完自动按 `next_step` 接着做。
+- **长任务中途**：过了提醒线，在工具结果末尾加一行，请模型在下一个安全步骤调用 `compact_now`。压完自动按 `next_step` 接着做；压缩最终失败时上下文不变，任务同样继续（你取消压缩或已发新消息时除外）。
 
 压缩由 Pi 自己的引擎执行（`ctx.compact`）。Pi 的阈值压缩和溢出压缩照常运行，本插件不拦截、不推迟、不改写。与 `claude-code-self-compact` 0.17.0 同一套设计。
 
@@ -106,7 +106,7 @@ Pi 没有 fork 接口。插件用它公开的 `ctx.modelRegistry.streamSimple()`
 都在 `~/.pi/agent/self-compact/`（或 `dataDir`）：
 
 - `handoff/<时间>-<节点>.md`：交接单
-- `log.jsonl`：每步一行，超过 2 MB 轮转为 `log.1.jsonl`。`armed`、`judge:compact|wait|failed|void`、`quiet`、`quiet:failed`、`steer`、`queued`、`denied:*`、`stale`、`aborted`、`preempted`、`retry`、`failed`、`handoff-summary`、`host-compact`、`done`、`continued`、`p-sample`、`error`
+- `log.jsonl`：每步一行，超过 2 MB 轮转为 `log.1.jsonl`。`armed`、`judge:compact|wait|failed|void`、`quiet`、`quiet:failed`、`steer`、`queued`、`denied:*`、`stale`、`aborted`、`preempted`、`retry`、`failed`、`resumed`、`handoff-summary`、`host-compact`、`done`、`continued`、`p-sample`、`error`
 - `profile.json`：学到的 P
 
 ## 限制
@@ -115,9 +115,9 @@ Pi 没有 fork 接口。插件用它公开的 `ctx.modelRegistry.streamSimple()`
 - 私下提问不经过其他扩展的 `before_provider_request` / `before_provider_headers`。有扩展改写请求体时，前缀可能不命中缓存，`judge:*` 行的 `cacheRead` 会显示出来
 - Pi 压缩期间，TUI 会把输入排队；RPC 客户端发 prompt 会收到 Pi 的错误，需要压完重发
 - Pi 的摘要器只看每个工具结果的前 2,000 个字符，所以提问里要求模型把更长结果中的准确数值写进说明
-- 会话短到 Pi 切不出 `keepRecentTokens` 时，Pi 报 "Nothing to compact"，插件不重试
+- 会话短到 Pi 切不出 `keepRecentTokens` 时，Pi 报 "Nothing to compact"，插件不重试；安静压缩等上下文再涨 10K 才会再问
 
-## 从 0.1 升级到 0.3.0
+## 从 0.1 升级到 0.3
 
 行为：
 

@@ -416,6 +416,10 @@ test('quiet compaction retries once without asking again', async () => {
   await delay(30);
   assert.equal(final.compactions.length, 1);
   assert.equal(await final.turn(151_000), undefined);
+  await delay(30);
+  assert.equal(final.asked.length, 1, 'asked again at a size that cannot be compacted');
+  await final.turn(165_000);
+  await until(() => final.asked.length === 2, 'question after 10K growth');
 });
 
 test('nothing is asked below the line, after Esc, with quietCompact off, in print mode or with a queued message', async () => {
@@ -506,6 +510,30 @@ test('compact_now: stale after more than three tool calls, dropped on Esc, retri
   await retried.emit('agent_settled', { aborted: false });
   await until(() => retried.sent.length === 1, 'continuation after retry');
   assert.equal(retried.compactions.length, 2);
+});
+
+test('compact_now that finally fails resumes the task, unless the user spoke or cancelled', async () => {
+  const run = async (name, error, spoke) => {
+    const host = makeHost(name, { compactErrors: [error] });
+    await host.emit('session_start');
+    await host.turn(90_000, { settle: false });
+    await host.call(HANDOFF);
+    if (spoke) await host.emit('input');
+    await host.emit('agent_settled', { aborted: false });
+    await until(() => host.results().includes('failed'), 'failure');
+    await delay(20);
+    return host;
+  };
+  const resumed = await run('resumed', 'Nothing to compact (session too small)');
+  assert.equal(resumed.sent.length, 1);
+  assert.match(resumed.sent[0].message.content, /Nothing to compact[^]*Next step: open the MR/);
+  assert.equal(resumed.sent[0].options.triggerTurn, true);
+  assert.equal(await resumed.turn(91_000), undefined);
+
+  assert.equal((await run('cancelled', 'Compaction cancelled')).sent.length, 0);
+  const spoke = await run('spoke', 'Nothing to compact (session too small)', true);
+  assert.equal(spoke.sent.length, 0);
+  assert.match(await spoke.turn(91_000), /could not run/);
 });
 
 test('a compaction Pi runs first replaces the queued one; the work still resumes', async () => {
