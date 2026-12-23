@@ -119,6 +119,8 @@ export function createController(host, { config, invalid }) {
       // compact_now
       /** @type {Pending | undefined} */
       pending: undefined,
+      /** @type {{ note?: string } | undefined} our prompt until `whenFree`; `note`: for the person, if they come first */
+      held: undefined,
       /** @type {{ handoff: Handoff, file: string } | undefined} */
       lastHandoff: undefined,
 
@@ -173,9 +175,16 @@ export function createController(host, { config, invalid }) {
     const notify = (text, level) => attempt('notify', () => session.notify?.(text, level))
     const historyHint = () => attempt('historyHint', () => session.historyHint())
 
-    /** @param {Pending} p @param {string} text @param {'continued' | 'resumed'} result */
-    async function submit(p, text, result) {
+    /** @param {Pending} p @param {string} text @param {'continued' | 'resumed'} result @param {string} [note] */
+    async function submit(p, text, result, note) {
       const full = p.interjected ? `${text}\n\n${t.interjected}` : text
+      if (session.whenFree) {
+        const held = { note }
+        s.held = held
+        await session.whenFree().catch((error) => logError('whenFree', error))
+        if (s.held !== held || s.isClosed) return
+        s.held = undefined
+      }
       log({ result, node: p.handoff.node })
       try {
         // Some hosts resolve only once the turn starts.
@@ -479,7 +488,7 @@ export function createController(host, { config, invalid }) {
         return
       }
       // compact_now ended the turn, so without this the task stops halfway.
-      await submit(p, t.failedResume(reason, p.handoff.next_step, p.file), 'resumed')
+      await submit(p, t.failedResume(reason, p.handoff.next_step, p.file), 'resumed', t.failedNote(reason))
     }
 
     /** @param {Pending} p @param {number | undefined} after tokens @param {Usage | undefined} usage */
@@ -501,9 +510,18 @@ export function createController(host, { config, invalid }) {
     }
 
     function personActs() {
-      if (!s.pending) return
+      if (!s.pending) return takeOver()
       if (s.isBusy) s.pending.interjected = true
       else s.pending.personSpoke = true
+    }
+
+    /** Their turn takes the place of the prompt we hold. */
+    function takeOver() {
+      const { held } = s
+      if (!held || s.isBusy) return
+      s.held = undefined
+      if (held.note) s.notes.push(held.note)
+      else s.owesCompactedNote = true
     }
 
     /** What the model is owed, oldest first. */

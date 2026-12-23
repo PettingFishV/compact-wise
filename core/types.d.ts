@@ -105,6 +105,11 @@ export interface Session {
   /** Private question on the cached prefix; undefined when there is no answer, whose cost is then unknown. */
   ask(question: string, signal: AbortSignal): Promise<{ text: string; usage?: AskUsage } | undefined>
   compact(req: CompactRequest): Promise<CompactResult>
+  /**
+   * Resolves once nothing waits in the host's queue. For a host that raises a prompt sent during a compaction only
+   * after it (Claude Code): core submits then, unless a person came first.
+   */
+  whenFree?(): Promise<void>
   /** Starts a turn; rejects when it cannot. */
   submit(text: string): Promise<void>
   /** Absent where no yes/no dialog can be shown. */

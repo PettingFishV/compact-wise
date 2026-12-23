@@ -380,6 +380,54 @@ test('compact_now: when the work cannot be resumed the person is told, and their
   assert.match(s.control.personPrompt('hi')[0], /Context compacted[^]*NEXT/)
 })
 
+test('compact_now: a host that is not free holds the prompt, and a person who comes first takes its place', async () => {
+  for (const [by, results] of /** @type {const} */ ([['person', ['queued', 'done']], ['other', ['queued', 'done', 'continued']]])) {
+    const h = fakeHost()
+    const free = deferred()
+    const s = h.open({ whenFree: () => free.promise })
+    await s.queue()
+    await h.pass(1_500)
+    assert.deepEqual(h.results(), ['queued', 'done'])
+    s.control.turnStart(by)
+    // Into that turn: it goes on, so the work still resumes.
+    s.control.personPrompt('and use tabs')
+    s.control.turnEnd({ aborted: false })
+    free.resolve(undefined)
+    await settle()
+    assert.deepEqual(h.results(), results)
+    assert.equal(s.submitted.length, by === 'person' ? 0 : 1)
+  }
+})
+
+test('compact_now: a person who comes before the held prompt hears what happened', async () => {
+  for (const [result, line] of /** @type {const} */ ([[{ ok: true }, /compacted since the last message.*handoff/], [FINAL, /could not run \(nothing to compact\)/]])) {
+    const h = fakeHost()
+    const s = h.open({ whenFree: () => new Promise(() => {}) })
+    s.world.results = [result]
+    await s.queue()
+    await h.pass(1_500)
+    assert.match(s.control.personPrompt('hi')[0] ?? '', line)
+    assert.deepEqual(s.control.personPrompt('hi').filter((text) => line.test(text)), [])
+  }
+})
+
+test('compact_now: a held prompt ends with the session, and goes out when the host cannot tell', async () => {
+  const h = fakeHost()
+  const free = deferred()
+  const s = h.open({ whenFree: () => free.promise })
+  await s.queue()
+  await h.pass(1_500)
+  s.control.close()
+  free.resolve(undefined)
+  await settle()
+  assert.deepEqual(s.submitted, [])
+
+  const other = h.open({ whenFree: async () => { throw new Error('boom') } })
+  await other.queue()
+  await h.pass(1_500)
+  assert.equal(other.submitted.length, 1)
+})
+
 test('compact_now: a session that cannot say where its history or head is still resumes', async () => {
   const h = fakeHost()
   const boom = () => { throw new Error('boom') }

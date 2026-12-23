@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Claude Code in an Orca chat: a message you send while a compaction runs now takes over, as on the other hosts. Before, the automatic continuation still ran after it.
+- When the host does not tell the size after a compaction (Claude Code in an Orca chat, Pi), the texts name only the size before, instead of `22% -> ?`.
+
 ## 1.0.0-rc.2
 
 - After a compaction, the model is told not to repeat a next step that another turn, such as one that answered mail, has already done.

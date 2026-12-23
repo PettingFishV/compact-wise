@@ -1,8 +1,11 @@
 // Every text a person or a model reads. Text a person wrote is never translated.
 // The tool texts hold nothing that changes with the session: a changed tool rewrites the cached prefix.
 
-/** @param {number | undefined} pct */
-const percent = (pct) => (pct === undefined ? '?' : `${pct}%`)
+/** Not every host tells the size after a compaction. @param {string} from @param {number | undefined} before @param {number | undefined} after */
+const change = (from, before, after) => {
+  if (before === undefined) return ''
+  return after === undefined ? `${from} ${before}%` : `${before}% -> ${after}%`
+}
 
 const en = {
   judge: {
@@ -72,7 +75,7 @@ const en = {
   rulesApply: (line) => `[evercontext] Language rules still apply: ${line}`,
 
   /** @param {number} before @param {number | undefined} after @param {string} file */
-  compacted: (before, after, file) => `[evercontext] Context compacted (${before}% -> ${percent(after)}). Handoff: ${file}`,
+  compacted: (before, after, file) => `[evercontext] Context compacted (${change('from', before, after)}). Handoff: ${file}`,
   /** @param {number} n */
   more: (n) => `- (${n} more in the handoff file)`,
   resume: 'Continue with the next step now. If a turn after the compaction, such as one that answered mail, already did the next step, do not do it again: go on from there. The summary is lossy: read the handoff for details, do not guess or redo the work.',
@@ -124,7 +127,7 @@ const en = {
     compacting: 'compacting',
   },
   /** @param {number | undefined} before @param {number | undefined} after */
-  toastDone: (before, after) => `compacted ${percent(before)} -> ${percent(after)}`,
+  toastDone: (before, after) => `compacted ${change('from', before, after)}`.trim(),
   /** @param {string} reason */
   toastFailed: (reason) => `compaction not run: ${reason}`,
   toastStopped: 'the work could not be resumed by itself; send any message to go on',
@@ -203,7 +206,7 @@ const zh = {
   languageName: { zh: '中文', en: '英文' },
   rulesApply: (line) => `[evercontext] 语言约定仍然有效：${line}`,
 
-  compacted: (before, after, file) => `[evercontext] 上下文已压缩（${before}% -> ${percent(after)}）。交接单：${file}`,
+  compacted: (before, after, file) => `[evercontext] 上下文已压缩（${change('压缩前', before, after)}）。交接单：${file}`,
   more: (n) => `- （另有 ${n} 条见交接单）`,
   resume: '现在按下一步继续。如果压缩后的某一轮（例如处理邮件的那轮）已经做完下一步，不要再做一次，接着往下做。摘要会丢细节：需要时回读交接单，不要猜，也不要重做。',
   failedResume: (reason, next, file) => `[evercontext] compact_now 未执行（${reason}）。上下文没有压缩，内容都还在。下次提醒之前不要再调用 compact_now，现在继续任务。\n下一步：${next}\n交接单：${file}`,
@@ -239,7 +242,7 @@ const zh = {
     queued: (node) => `压缩已排队：${node}`,
     compacting: '压缩中',
   },
-  toastDone: (before, after) => `已压缩 ${percent(before)} -> ${percent(after)}`,
+  toastDone: (before, after) => `已压缩 ${change('压缩前', before, after)}`.trim(),
   toastFailed: (reason) => `压缩未执行：${reason}`,
   toastStopped: '没能自动续接，发一条消息即可继续',
   invalidConfig: (keys) => `设置无效，已用默认值：${keys}`,

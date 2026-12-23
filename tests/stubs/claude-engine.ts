@@ -48,6 +48,7 @@ export function claudeEngine($: any, on: any, { env, isInteractive = true }: Opt
     },
   }))
   on('session.stop', () => ({ isTurnRunning: true }))
+  on('session.state', (_: any, e: any) => ({ status: e.status }))
   on('session.end', () => ({ sessionId: world.id }))
   on('tool.register', (_: any, e: any) => {
     seen.tools.push(e.name)
@@ -158,6 +159,11 @@ export function claudeEngine($: any, on: any, { env, isInteractive = true }: Opt
       running = undefined
     },
     wait: (ms: number) => clock.advance(ms),
+    /** What the host says of itself: busy also while a prompt sent during a compaction waits. */
+    async state(status: 'busy' | 'idle') {
+      await $.session.state({ status })
+      await clock.settle()
+    },
     async hostCompact(trigger = 'auto', instructions?: string) {
       return $.session.compact({ trigger, messages: world.rows, ...(instructions !== undefined && { instructions }) })
     },
