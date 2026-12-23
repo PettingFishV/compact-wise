@@ -79,7 +79,7 @@ pi install git:github.com/w21180239/evercontext
 
 ### 确认装好了
 
-在会话里输入 `/evercontext`，会显示上下文大小和各条线。没有斜杠命令的应用里，问模型有没有 `compact_now` 这个工具。
+在会话里输入 `/evercontext`，会显示上下文大小和各条线。dsh 走 ACP 时没有斜杠命令，Orca 就是这样运行它的。这时改问模型有没有 `compact_now` 这个工具。
 
 ### 固定版本
 

@@ -79,7 +79,7 @@ Restart Pi, or type `/reload`.
 
 ### Check it
 
-Type `/evercontext` in a session. It shows the context size and the lines. In an app without slash commands, ask the model whether it has a `compact_now` tool.
+Type `/evercontext` in a session. It shows the context size and the lines. dsh has no slash commands over ACP, which is how Orca runs it. There, ask the model whether it has a `compact_now` tool.
 
 ### A fixed version
 
