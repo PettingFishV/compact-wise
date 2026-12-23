@@ -13,6 +13,20 @@ export function versionMismatch(versions) {
   return all.every(Boolean) && new Set(all).size === 1 ? [] : [`versions differ: ${JSON.stringify(versions)}`]
 }
 
+/**
+ * `npm ci` accepts a lock that lacks an optional peer; Claude Code warns every user about it on install.
+ * @param {Record<string, any>} manifest package.json
+ * @param {{ packages: Record<string, any> }} lock
+ * @returns {string[]} violations
+ */
+export function lockMismatch(manifest, lock) {
+  /** @param {Record<string, any>} from @param {string} key */
+  const listed = (from, key) => JSON.stringify(Object.entries(from[key] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)))
+  return ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
+    .filter((key) => listed(manifest, key) !== listed(lock.packages[''], key))
+    .map((key) => `package-lock.json: ${key} differ from package.json`)
+}
+
 const HOST_GLOBAL = new RegExp([
   /(?<![.\w$'"])(process|Buffer|require|globalThis|console|performance|fetch|queueMicrotask|(?:set|clear)(?:Timeout|Interval|Immediate))\b(?!\s*:)/,
   // Time comes from Host too.
@@ -60,6 +74,7 @@ function main() {
       'plugin.json': JSON.parse(read('.claude-plugin/plugin.json')).version,
       'CHANGELOG.md': sections(read('CHANGELOG.md'))[0]?.version,
     }),
+    ...lockMismatch(JSON.parse(read('package.json')), JSON.parse(read('package-lock.json'))),
     ...files.filter((f) => /^core\/.*\.js$/.test(f)).flatMap((f) => impureCore(f, read(f))),
     ...files.filter((f) => /\.(js|ts|json|ya?ml)$/.test(f) && f !== 'core/strings.js').flatMap((f) => nonAscii(f, read(f))),
   ]

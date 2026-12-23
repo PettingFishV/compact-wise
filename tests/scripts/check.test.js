@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { impureCore, nonAscii, versionMismatch } from '../../scripts/check.js'
+import { impureCore, lockMismatch, nonAscii, versionMismatch } from '../../scripts/check.js'
 
 test('versionMismatch wants one version everywhere', () => {
   assert.deepEqual(versionMismatch({ a: '1.0.0', b: '1.0.0' }), [])
   assert.equal(versionMismatch({ a: '1.0.0', b: '1.0.1' }).length, 1)
   assert.equal(versionMismatch({ a: undefined, b: undefined }).length, 1)
+})
+
+test('lockMismatch wants the dependencies of package.json in the lock, in any order', () => {
+  const manifest = { devDependencies: { a: '1' }, peerDependencies: { b: '2', c: '3' } }
+  /** @param {object} root */
+  const lock = (root) => ({ packages: { '': root } })
+  assert.deepEqual(lockMismatch(manifest, lock({ devDependencies: { a: '1' }, peerDependencies: { c: '3', b: '2' } })), [])
+  assert.deepEqual(lockMismatch(manifest, lock({ devDependencies: { a: '1' }, peerDependencies: { b: '2' } })), ['package-lock.json: peerDependencies differ from package.json'])
+  assert.equal(lockMismatch(manifest, lock({ devDependencies: { a: '2' }, peerDependencies: { b: '2', c: '3' } })).length, 1)
 })
 
 test('impureCore refuses host modules, files outside core and host globals', () => {
