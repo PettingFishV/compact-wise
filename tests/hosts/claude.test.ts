@@ -69,6 +69,15 @@ test('a full log moves to log.1.jsonl', async ($, on) => {
   expect(await results()).toEqual(['loaded'])
 })
 
+test('the size of the log is counted in bytes, as on the other hosts', async ($, on) => {
+  const { files, put, start, results } = claudeEngine($, on)
+  const old = '\u{8bf7}'.repeat(700_000)
+  put(LOG, old)
+  await start()
+  expect(files.get(`${DATA}/log.1.jsonl`)?.text.length).toBe(old.length)
+  expect(await results()).toEqual(['loaded'])
+})
+
 test('a write waits for a reader that has the file open', async ($, on) => {
   const engine = await begin($, on)
   const { files, hooks, talk } = engine

@@ -9,6 +9,17 @@ const IN_USE = /\b(?:EPERM|EACCES|EBUSY)\b/
 
 let writes = 0
 
+/** In UTF-8, as the limits count it; this runtime need not have a TextEncoder. @param {string} text */
+function bytesOf(text) {
+  let bytes = text.length
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i)
+    // Two for each half of a surrogate pair.
+    if (code > 0x7f) bytes += code > 0x7ff && (code < 0xd800 || code > 0xdfff) ? 2 : 1
+  }
+  return bytes
+}
+
 /**
  * core's Files on `$.fs`, which has no append and no lock.
  * @param {() => Engine} engine
@@ -67,7 +78,7 @@ export function claudeFiles(engine) {
     write,
     update,
     append: (path, line, rotateAt) => update(path, async (old = '') => {
-      if (old.length <= rotateAt) return `${old}${line}\n`
+      if (bytesOf(old) <= rotateAt) return `${old}${line}\n`
       // Copied, not moved: when two sessions rotate at once, the condition stops the second.
       await write(path.replace(/(\.\w+)$/, '.1$1'), old)
       return `${line}\n`
