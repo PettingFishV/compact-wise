@@ -10,6 +10,8 @@ import { startMock } from './mock.js'
  * @property {string} root
  * @property {string} home
  * @property {Awaited<ReturnType<typeof startMock>>} mock
+ * @property {string} work the working directory of every command
+ * @property {Record<string, string | undefined>} base the environment without anything that points at a real profile
  * @property {(command: string, env?: Record<string, string>) => Promise<string>} run rejects on a non-zero exit
  */
 
@@ -72,7 +74,7 @@ export async function withSandbox(name, script, use) {
     })
   })
   try {
-    return await use({ root, home, mock, run })
+    return await use({ root, home, work, base, mock, run })
   } finally {
     mock.close()
     if (process.env.LIVE_KEEP) console.log(`kept ${root}`)

@@ -107,6 +107,11 @@ const en = {
   },
   /** @param {number} pct @param {string} p */
   confirm: (pct, p) => `Context is ${pct}% and a compaction would leave about ${p}, so it saves little now. Compact anyway?`,
+  yes: 'Compact',
+  no: 'Keep working',
+  /** @param {string} file one JSON object per line */
+  history: (file) => `Text from before a compaction is in the transcript: search ${file} with grep, do not read it whole.`,
+  stopReason: 'The turn ends for the queued compact_now; work resumes after it.',
 
   status: {
     measuring: 'measuring',
@@ -126,6 +131,7 @@ const en = {
   /** @param {string} keys */
   invalidConfig: (keys) => `evercontext: invalid settings, defaults used: ${keys}`,
   command: {
+    description: 'Context size and compaction lines; "now" compacts at once',
     off: 'evercontext is off in this session',
     busy: 'busy or already compacting; try again when the session is idle',
     noUsage: 'context size not known yet',
@@ -221,6 +227,10 @@ const zh = {
     error: (reason) => `compact_now 出错（${reason}），没有排队。继续工作。`,
   },
   confirm: (pct, p) => `当前上下文 ${pct}%，压缩后约剩 ${p}，现在省不了多少。仍要压缩吗？`,
+  yes: '压缩',
+  no: '继续工作',
+  history: (file) => `压缩前的原文在 transcript 里：用 grep 搜 ${file}，不要整份读。`,
+  stopReason: '本轮为已排队的 compact_now 结束，压缩后自动续接。',
 
   status: {
     measuring: '测量中',
@@ -234,6 +244,7 @@ const zh = {
   toastStopped: '没能自动续接，发一条消息即可继续',
   invalidConfig: (keys) => `evercontext：设置无效，已用默认值：${keys}`,
   command: {
+    description: '查看上下文大小和各条压缩线；加 now 立即压缩',
     off: '本会话没有启用 evercontext',
     busy: '正忙或已在压缩，空闲后再试',
     noUsage: '上下文大小暂不可知',

@@ -1,14 +1,15 @@
 /**
- * In-memory `$.fs` with versions, HOME and a clock, for `claude plugin test`.
+ * In-memory `$.fs` with versions, and HOME, for `claude plugin test`.
  * @param {(event: string, hook: (...args: any[]) => unknown) => void} on the test's `on`
+ * @param {Record<string, string>} [env]
  */
-export function memoryHost(on) {
+export function memoryHost(on, env = {}) {
   // On Windows the engine resolves /home/u to D:\\home\\u.
   /** @param {string} path */
   const key = (path) => path.replace(/^[A-Za-z]:/, '').replaceAll('\\', '/')
   /** @type {Map<string, { text: string, version: number }>} */
   const files = new Map()
-  /** @type {{ beforeWrite?: () => void }} */
+  /** @type {{ beforeWrite?: (path: string) => void, beforeRename?: (path: string) => string | undefined }} beforeRename: a refusal */
   const hooks = {}
   /**
    * @param {string} path
@@ -19,8 +20,9 @@ export function memoryHost(on) {
     files.set(path, { text, version })
     return version
   }
-  on('env.get', (_, e) => ({ value: e.name === 'HOME' ? '/home/u' : undefined }))
-  on('clock.now', () => ({ value: 0 }))
+  /** @type {Record<string, string>} */
+  const variables = { HOME: '/home/u', ...env }
+  on('env.get', (_, e) => ({ value: variables[e.name] }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('fs.exists', (_, e) => ({ value: files.has(key(e.path)) }))
   on('fs.stat', (_, e) => {
@@ -30,11 +32,22 @@ export function memoryHost(on) {
   })
   on('fs.read', (_, e) => (files.has(key(e.path)) ? { value: files.get(key(e.path))?.text } : { deny: 'ENOENT' }))
   on('fs.write', (_, e) => {
-    hooks.beforeWrite?.()
+    hooks.beforeWrite?.(key(e.path))
     const version = files.get(key(e.path))?.version ?? 0
     if (e.ifVersion !== undefined && e.ifVersion !== version) return { value: { isSet: false, version } }
     const next = put(key(e.path), e.text)
     return { value: e.ifVersion === undefined ? undefined : { isSet: true, version: next } }
+  })
+  on('fs.rename', (_, e) => {
+    const refusal = hooks.beforeRename?.(key(e.to))
+    if (refusal) return { deny: refusal }
+    put(key(e.to), files.get(key(e.from))?.text ?? '')
+    files.delete(key(e.from))
+    return { value: undefined }
+  })
+  on('fs.remove', (_, e) => {
+    files.delete(key(e.path))
+    return { value: undefined }
   })
   return { files, hooks, put }
 }

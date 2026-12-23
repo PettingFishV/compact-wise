@@ -16,5 +16,46 @@
     "handoff",
     "claude-code",
     "mod"
-  ]
+  ],
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "en or zh: language of what the plugin shows and tells Claude, and of the chat. Empty: English texts, and the chat language is detected"
+    },
+    "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "False: no compact_now tool, no quiet compaction, no reminder",
+      "default": true
+    },
+    "quietCompact": {
+      "type": "boolean",
+      "title": "Quiet compaction",
+      "description": "After a quiet period, ask the model in private whether to compact, and compact when it agrees",
+      "default": true
+    },
+    "quietAfterMin": {
+      "type": "number",
+      "title": "Quiet delay (minutes)",
+      "description": "Minutes after a turn before the question",
+      "default": 3
+    },
+    "quietGainK": {
+      "type": "number",
+      "title": "Quiet line (k tokens)",
+      "description": "Thousand tokens above the size right after a compaction. Empty: 70, scaled by the model's cache price"
+    },
+    "steerGainK": {
+      "type": "number",
+      "title": "Reminder line (k tokens)",
+      "description": "As above, for the reminder during a long turn. Empty: 130, scaled"
+    },
+    "releaseStopHooks": {
+      "type": "boolean",
+      "title": "Release Stop hooks",
+      "description": "A queued compaction ends a turn that a Stop hook such as /goal holds open. Works only where plugins may hook Stop",
+      "default": false
+    }
+  }
 }

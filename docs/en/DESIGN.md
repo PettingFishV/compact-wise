@@ -14,7 +14,7 @@ The repository root is the package for all three hosts. JavaScript with JSDoc ty
 | `hosts/pi/` | Pi extension, loaded through `pi.extensions` in `package.json` |
 | `hosts/node-files.js` | File access shared by dsh and Pi |
 
-Core is complete. The adapters still only write a log line; they do not use the controller yet.
+Core and the Claude Code adapter are complete. The dsh and Pi adapters still only write a log line; they do not use the controller yet.
 
 ## Decisions in core
 
@@ -75,6 +75,22 @@ Differences from the approved proposal, each with its reason:
 
 `tests/core/` runs against a fake host and a fake clock. `node tests/mutate.js` breaks core in one place at a time, on copies, and fails if a change goes unnoticed or a core test never fails.
 
+Whole conversations are one table of contract scenarios, run against the real adapter and core with only the host stubbed. `tests/hosts/claude.test.ts` holds what only the Claude Code adapter does. `node tests/mutate-claude.js [text]` breaks that adapter the same way as core; it needs the `claude` CLI.
+
+## Claude Code adapter
+
+| Topic | Behaviour |
+| --- | --- |
+| Compacting | At a terminal `$.session.compact`. In an Orca chat, which runs the session headless, the `/compact` command |
+| Receipt in an Orca chat | The result or error the adapter's own `session.compact` hook saw; else one more summary message; else a context smaller by more than 25k tokens; else the compaction is logged as `unconfirmed` |
+| Stopped by a person | `session.stop` with `source: 'user'` while our compaction runs. No error text is matched for it |
+| Who opened a turn | The origin of the prompt. A prompt typed into a running turn is remembered by its text, because it may open a turn of its own later |
+| `userTexts` | Only what a person typed: what Orca sends (agent mail, automation runs, notes about its own files), hook context, reminders, pasted blocks, command output, summaries and prompts submitted by plugins are removed. Of a slash command the arguments stay when they are more than one word, as in `/goal fix the build` |
+| New conversation | Told by the length of `$.session.messages()` at the first request |
+| `compact_now` and `/evercontext` | Registered at a terminal and in an Orca chat. Elsewhere nobody could answer, so they would only cost tokens |
+| `/evercontext now` | Answers at once and compacts a second later, because a compaction inside the command's own turn would wait for itself. The outcome is a toast |
+| Stop hooks | With `releaseStopHooks: true` a Stop hook that blocks is overruled while a compaction is queued. After a forced end that did not compact, the next end has to come by itself. Off by default |
+
 ## Measured host behaviour
 
 Measured on 2026-12-23, Windows 11, with Claude Code 2.1.356, dsh 0.3.0-rc.4 and Pi 1.10.0, all against a local mock model. Run it again after a host upgrade:
@@ -96,7 +112,41 @@ Both take `claude`, `dsh` or `pi` as arguments, need the host CLIs on PATH, and 
 | How does dsh signal Esc? | `session/event` delivers `turn/end` with `reason: { kind: 'aborted', reason: { kind: 'user' } }`. `agent/status` only says `idle`, as after any turn | The dsh adapter takes `turnEnd({ aborted })` from `turn/end`, not from `agent/status` |
 | Do dsh's own packages resolve from an installed plugin? | Yes: `@deepseek-ai/dsh-llm` and `@deepseek-ai/dsh-compaction` import although pnpm does not install them in the profile | They stay optional peer dependencies |
 
+### Claude Code during a compaction
+
+Measured on 2026-12-23, Windows 11, Claude Code 2.1.357, local mock model, at a terminal and in a headless session with Orca's environment variables:
+
+```sh
+npm install --no-save node-pty        # the terminal half needs it
+node tests/live/claude.js             # all scenarios, one host process at a time
+LIVE_EVENTS=1 node tests/live/claude.js quiet   # one group, with the events the host raised
+```
+
+| Question | Answer | Consequence |
+| --- | --- | --- |
+| In what order do events come? | `prompt.submit`, `turn.start`, `turn.step`, `classic.Stop`, `turn.complete`, `session.compact`, then `prompt.submit` with origin `plugin` and `turn.start` for the continuation | The order core assumes |
+| Which trigger does our compaction carry? | `plugin` for `$.session.compact`, `manual` for `/compact` in an Orca chat | Ours is known by its instructions, not by the trigger alone |
+| How does a failed compaction show? | The host repeats the summary request 4 times. Then `session.compact` throws `Error during compaction: API Error: 400 ...` and `$.session.compact` rejects. `$.command.run` of `/compact` resolves as if it had worked | In an Orca chat the error is taken from the `session.compact` hook |
+| How does a stop show? | `session.stop` with `source: 'user'` and `via: 'terminal'` or `'client'` comes first, then the compaction throws `API Error: Request was aborted.` `$.session.compact` rejects with `Compaction canceled.` | `session.stop` decides |
+| What happens to text typed into a running turn? | Terminal: `prompt.submit` comes at once with a `turnId`; if the turn does not take the text, it opens the next turn. Orca chat: `prompt.submit` comes after the turn has ended | In both the person takes over and no continuation is sent |
+| What is `turn.start`'s text? | The same as in `prompt.submit`. A plugin's prompt has `The evercontext plugin sent a message: ` before it. A slash command is raw in `prompt.submit` and has `<command-name>` tags here and in the message list | Typed text can be matched by equality, once a command is put back in its typed form |
+| What does `$.session.messages()` list after a compaction? | The older messages stay, with one more that starts `This session is being continued`. An Orca chat adds the `/compact` line and its output | Fewer messages is no receipt; one more summary is |
+| What is `messageCount` at the first request? | 11 in a headless session, 12 at a terminal: it includes attachments and reminders | Not used to recognise a new conversation |
+| Do the summary request and `$.model.fork` raise `turn.step`? | No | Steps need no filter for compactions |
+| Can a mod overrule a Stop hook? | Yes, `preventContinuation` on `classic.Stop` ends the turn. Without it the host gives up after 9 blocks in a row | `releaseStopHooks` works |
+| What does a turn that ends in an API error report? | `turn.complete` with `isAborted: false` and reason `error` | It counts as an ordinary end, so a queued request still runs |
+| What if a `UserPromptSubmit` hook blocks a prompt? | `prompt.submit` was already raised, its result has `drop`, and no turn opens | The person has spoken: a queued request compacts and waits for them |
+| How do options reach a mod loaded with `--plugin-dir`? | From `pluginConfigs` in the settings, under `evercontext@inline` or `evercontext` | The live tests use it |
+
 Limits of these measurements:
+
+- The context after a compaction was 2.6k to 3k tokens. That is the mock's short summary and says nothing about P with a real model.
+- The headless session was started by the test with Orca's variables set, not by Orca itself.
+- Whether a conversation with too few messages is refused with `skip` or with an error was not measured. The adapter takes either as final.
+- No run against a real model: a throwaway profile has no login, and the tests do not copy one.
+
+### Limits of the probe
+
 
 - The dsh probe makes the call the web client's stop request ends in, `agent.cancel({ kind: 'user' }, { keepInbox: true })`. It does not press the key; the web client binds stop to Esc Esc.
 - A dsh turn can also be aborted by `parent`, `hook` or `disposed`. Those causes are in dsh's source and were not triggered.

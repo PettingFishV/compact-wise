@@ -42,7 +42,9 @@ for (const [id, driver] of Object.entries(drivers)) {
     test(`${id}: ${s.name}`, async (t) => {
       const dir = await mkdtemp(join(tmpdir(), 'evercontext-'))
       t.after(() => rm(dir, { recursive: true, force: true }))
-      await s.run(driver(dir))
+      const d = driver(dir)
+      if (s.needsTalk && !d.talk) return t.skip('the adapter does not run turns yet')
+      await s.run(d)
     })
   }
 }
