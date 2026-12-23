@@ -53,11 +53,11 @@ const MUTATIONS = [
   [session, 'if (saved) return saved', ''],
   [session, "await files.write(intentFile, first).catch(() => {})", ''],
   [session, '&& !injected.has(row.text.trim())', ''],
-  [register, 'if (!typed) c.claude.noteInjected(e.text)', ''],
+  [register, 'if (typed === undefined) c.claude.noteInjected(e.text)', ''],
   [register, "|| (isOrca && origin?.kind === 'sdk')", ''],
   [register, 'c.queued = [...c.queued, { text: e.text.trim(), by }].slice(-QUEUED_MAX)', ''],
   [register, "(waited < 0 ? c.opener : c.queued[waited].by) ?? 'other'", "'other'"],
-  [register, 'const lines = typed ? c.control.personPrompt(typed) : c.control.lines()', 'const lines = c.control.lines()'],
+  [register, 'const lines = typed === undefined ? c.control.lines() : c.control.personPrompt(typed)', 'const lines = c.control.lines()'],
 
   // Where a person is
   [session, 'orca ? await compactByCommand(run) : ', ''],
