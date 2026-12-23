@@ -16,8 +16,6 @@ The repository root is the package for all three hosts. JavaScript with JSDoc ty
 | `hosts/orca-text.js` | What Orca types into a session, for all three: mail, automation runs, reminders, and its notes around a message |
 | `hosts/typed-text.js` | What a person typed, for dsh and Pi: without what Orca sends, injected context, pasted blocks and summaries |
 
-Core and the three adapters are complete.
-
 ## Decisions in core
 
 P is the size of the context right after a compaction. Every line is a gain above it.
@@ -52,24 +50,23 @@ P is the size of the context right after a compaction. Every line is a gain abov
 
 A session whose only messages are unmarked English mail still counts as English. Adapters must remove such text from `userTexts` where the host lets them; setting `language` avoids the question.
 
-### Interface changes
+### The interface between core and hosts
 
-Differences from the approved proposal, each with its reason:
+`core/types.d.ts` is the contract. The reasons for its less obvious parts:
 
-| Change | Reason |
+| Part | Reason |
 | --- | --- |
 | `createController` takes the result of `resolveConfig`, not the config | Core reports invalid settings once, for all hosts |
-| `caps.confirm` removed | `Session.confirm` is optional and says the same per session: an Orca chat on Claude Code has no dialog |
-| `caps.exactAfter` added | Only dsh can measure the next request right after a compaction |
-| `caps.toolResultChars` added | Only Pi's summarizer cuts tool results, and the private question has to say so |
-| `Session.head` added | Pi can estimate P from its prompt before anything is measured |
-| `Usage.model` added | The ratio table and the price jumps need it |
-| `Usage.messages` added | Tells the first request of a new conversation from a resumed one |
-| `price.output` removed | Nothing uses it |
-| `CompactResult`: `before` removed, `unconfirmed` added | Core knows the size before. An Orca chat can compact without a receipt, and the next request then must not be learned as P if it is still large |
-| `Session.status` always gets a view with its text; `idle` added | The texts are shared, and Pi's footer needs the distance to the quiet line |
+| `Session.confirm` is optional, per session | An Orca chat on Claude Code has no dialog |
+| `caps.exactAfter` | Only dsh can measure the next request right after a compaction |
+| `caps.toolResultChars` | Only Pi's summarizer cuts tool results, and the private question has to say so |
+| `Session.head` | Pi can estimate P from its prompt before anything is measured |
+| `Usage.model` | The ratio table and the price jumps need it |
+| `Usage.messages` | Tells the first request of a new conversation from a resumed one |
+| `CompactResult.unconfirmed` | An Orca chat can compact without a receipt, and the next request then must not be learned as P if it is still large |
+| `Session.status` always gets a view with its text, `idle` included | The texts are shared, and Pi's footer needs the distance to the quiet line |
 | `Session.userTexts().recent` reaches as far back as the host can | Language detection has to see past a run of mail |
-| `step` and `toolResult` return nothing; `lines` added | A steer line is found when a request ends but is delivered with a later tool result, and by then `compact_now` may be queued. dsh can only deliver at the next step, and Claude Code only on a text result, so taking the lines is a call of its own |
+| `step` and `toolResult` return nothing; `lines` is a call of its own | A steer line is found when a request ends but is delivered with a later tool result, and by then `compact_now` may be queued. dsh can only deliver at the next step, and Claude Code only on a text result, so the adapter takes the lines when it can deliver them |
 | `Files.append` takes the size at which to rotate | Rotation is one rule, and only the adapter can see the file size |
 | `Files.write` and `update` name the Windows retries | Measured below |
 
@@ -93,7 +90,7 @@ A message whose pasted part carries no mark cannot be told from typing, on eithe
 
 ### Tests
 
-`tests/contract/scenarios.js` is what every adapter must do, `sessions.js` what dsh and Pi must do as well, and `tests/hosts/` covers what is particular to one host; both use scripted stand-ins for the hosts. `tests/live/e2e.js` runs the adapters in the installed hosts.
+`tests/contract/scenarios.js` is what every adapter must do, `sessions.js` what dsh and Pi must do as well, and `tests/hosts/` covers what is particular to one host; both use scripted stand-ins for the hosts. `tests/live/e2e.js` runs the dsh and Pi adapters in the installed hosts, `tests/live/claude.js` the Claude Code adapter.
 
 `tests/core/` runs against a fake host and a fake clock. `node tests/mutate.js` breaks core in one place at a time, on copies, and fails if a change goes unnoticed or a core test never fails.
 
@@ -120,7 +117,7 @@ Measured on 2026-12-23, Windows 11, with Claude Code 2.1.356, dsh 0.3.0-rc.4 and
 ```sh
 node tests/live/install.js   # real install from GitHub into throwaway profiles
 node tests/live/probe.js     # the table below
-node tests/live/e2e.js       # the adapters at work, and the order of events
+node tests/live/e2e.js       # the dsh and Pi adapters at work, and the order of events
 ```
 
 The first two take `claude`, `dsh` or `pi` as arguments, `e2e.js` takes case names such as `dsh-quiet`. All need the host CLIs on PATH and are not part of CI. `install.js` and `e2e.js` pass or fail; `probe.js` prints measurements to compare with this page.
@@ -184,8 +181,8 @@ Limits of these measurements:
 - The context after a compaction was 2.6k to 3k tokens. That is the mock's short summary and says nothing about P with a real model.
 - The headless session was started by the test with Orca's variables set, not by Orca itself.
 - Whether a conversation with too few messages is refused with `skip` or with an error was not measured. The adapter takes either as final.
-- Claude Code: no run against a real model. A throwaway profile has no login, and the tests do not copy one.
-- With a real model (DeepSeek V4.1 Flash) each host ran `compact_now` and the continuation once, in its TUI and in a context of 3k to 10k tokens. The quiet question was not put to a real model.
+- Claude Code with a real model: one headless session with Orca's variables set. `compact_now` ran at 6.8% of the window in 4.6 seconds and the work resumed; the private question at 98k tokens was answered with COMPACT, and the quiet compaction followed. There was no run at a terminal.
+- With a real model (DeepSeek V4.1 Flash) dsh and Pi each ran `compact_now` and the continuation once, in its TUI and in a context of 3k to 10k tokens. There the quiet question was not put to a real model.
 - The web app was driven through the controller methods the browser's requests end in, not through a browser.
 - The TUIs were driven by hand against the mock, not by `e2e.js`: a compaction with its continuation (Pi: with the real model only), and typing during one. The dsh TUI is a community package, 0.21.3, which declares no support for dsh 0.3.0-rc.4 and ran under an exemption.
 - One Esc in Pi's TUI stops the compaction and nothing resumes. In the dsh TUI one Esc did not stop it.
@@ -199,4 +196,4 @@ Limits of these measurements:
 
 ## Earlier plugins
 
-Evercontext replaces three separate plugins. The Pi plugin's history is here as the tag `history/pi`. The histories of the Claude Code and dsh plugins were not brought over, because their commit metadata contains personal data; they remain in their own repositories.
+Evercontext replaces three separate plugins. The Pi plugin's history is here as the tag `history/pi`. The histories of the Claude Code and dsh plugins are in their own repositories.

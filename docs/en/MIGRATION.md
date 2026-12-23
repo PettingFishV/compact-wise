@@ -1,0 +1,117 @@
+# Migration
+
+From claude-code-self-compact, dsh-self-compact or pi-self-compact to Evercontext.
+
+Remove the old plugin before you install the new one. With both, the model sees two `compact_now` tools and two timers run. There is no compatibility code: old names and old settings keys are not read.
+
+## Before you start
+
+1. Close all sessions of the host. A running session keeps the old plugin.
+2. Copy the files you are about to change, so that you can go back:
+
+| Host | Files |
+| --- | --- |
+| Claude Code | `~/.claude/settings.json`, `~/.claude/plugins/*.json`. If `CLAUDE_CONFIG_DIR` is set, the same files there |
+| dsh | `package.json`, the lockfile and `cordis.patch.yml` in `~/.dsh/profiles/<name>/` |
+| Pi | `~/.pi/agent/settings.json`, and `.pi/settings.json` in projects that use it |
+
+Leave the old data directory where it is. Sessions compacted by the old plugin name handoff files in it.
+
+## Names
+
+| | Old | New |
+| --- | --- | --- |
+| Claude Code plugin | `self-compact@claude-code-self-compact` | `evercontext@evercontext` |
+| Claude Code tool, full name | `mcp__self-compact__compact_now` | `mcp__evercontext__compact_now` |
+| dsh package | `dsh-self-compact` | `evercontext` |
+| dsh row id | `self-compact` | `evercontext` |
+| Pi settings key | `selfCompact` | `evercontext` |
+| Pi command | `/self-compact` | `/evercontext`, now on Claude Code and dsh too |
+| Pi recall tool | `self_compact_recall` | `evercontext_recall` |
+| Handoff field, Claude Code | `next` | `next_step` |
+
+If a permission rule, hook or instruction file names the old tool, change it there too.
+
+## Data directories
+
+| Host | Old | New |
+| --- | --- | --- |
+| Claude Code | `~/.claude/self-compact` | `~/.claude/evercontext` |
+| dsh | `~/.dsh/self-compact` | `$DSH_HOME/evercontext`, by default `~/.dsh/evercontext` |
+| Pi | `<agent directory>/self-compact` | `<agent directory>/evercontext` |
+
+Only `profile.json`, the learned sizes, is worth copying. Its format is the same. Without it each project learns again, and trusts its own estimate after three compactions. Do not copy the logs: the row names differ.
+
+```sh
+mkdir -p ~/.claude/evercontext && cp ~/.claude/self-compact/profile.json ~/.claude/evercontext/
+mkdir -p ~/.dsh/evercontext && cp ~/.dsh/self-compact/profile.json ~/.dsh/evercontext/
+mkdir -p ~/.pi/agent/evercontext && cp ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
+```
+
+## Claude Code
+
+```sh
+claude plugin uninstall self-compact@claude-code-self-compact
+claude plugin marketplace remove claude-code-self-compact
+claude plugin marketplace add w21180239/evercontext
+claude plugin install evercontext@evercontext
+```
+
+| Old setting | New setting |
+| --- | --- |
+| `silentCompact` | `quietCompact` |
+| `language` (default `en`) | `language`, not set by default. It now also names the chat language. Keep `en` only if you chat in English |
+| `quietGainK` (70), `steerGainK` (130) | The same names. Not set: 70 and 130, scaled by the model's cache price. A value you set is not scaled |
+| `quietAfterMin` | The same. The minimum of 1 is gone; any number above 0 works |
+| `enabled`, `releaseStopHooks` | The same |
+
+A plugin that was installed in project scope has to be uninstalled in that project: `claude plugin uninstall self-compact@claude-code-self-compact --scope project`. If you use several configuration directories, repeat the steps with `CLAUDE_CONFIG_DIR` set to each.
+
+## dsh
+
+Evercontext needs dsh 0.3.0-alpha.1 or later. dsh-self-compact also ran on 0.2.2.
+
+```sh
+dsh plugin --profile <name> remove dsh-self-compact
+dsh plugin --profile <name> add github:w21180239/evercontext
+```
+
+Do this for each profile. In its `cordis.patch.yml`, change `id: self-compact` to `id: evercontext`, then restart dsh.
+
+| Old setting | New setting |
+| --- | --- |
+| `quietGainK` (140), `steerGainK` (250) | The same names. Not set: 70 and 130, scaled by the model's cache price, which gives 105 and 195 on DeepSeek Flash. Set 140 and 250 to keep the old lines |
+| `language` | The same. It now also names the chat language |
+| `enabled`, `quietCompact`, `quietAfterMin`, `dataDir` | The same. `0` is no longer accepted for the minutes and gains |
+| `continuation`, `debounceMs`, `retryDelayMs`, `maxRetries`, `idlePollMs`, `maxIdlePolls`, `maxIdleWaitMs` | Gone, and ignored |
+
+An invalid value no longer stops the plugin from loading: the default is used and the log has a `config-invalid` row. Headless and SDK runs no longer have `compact_now`.
+
+## Pi
+
+```sh
+pi remove <old source>
+pi install git:github.com/w21180239/evercontext
+```
+
+`pi list` shows the old source. In `settings.json` rename the key `selfCompact` to `evercontext`. All keys inside it keep their names, meanings and defaults, except that `language` now also names the chat language. Restart Pi.
+
+A request to compact a small context now opens a dialog. The old plugin checked the wording of your message.
+
+## Check
+
+1. The host lists only the new plugin: `claude plugin list`, `dsh plugin --profile <name> list`, `pi list`.
+2. In a new session, `/evercontext` shows the lines, and the model names exactly one `compact_now` tool.
+3. `log.jsonl` in the new directory has a `loaded` row, and the old log no longer grows.
+
+## Going back
+
+Close all sessions, uninstall Evercontext as the [README](../../README.md#uninstall) says, restore the files you copied, and install the old plugin again:
+
+| Host | Command |
+| --- | --- |
+| Claude Code | `claude plugin marketplace add w21180239/claude-code-self-compact`, then `claude plugin install self-compact@claude-code-self-compact` |
+| dsh | `dsh plugin --profile <name> add github:w21180239/dsh-self-compact` |
+| Pi | `pi install git:github.com/w21180239/pi-self-compact` |
+
+The old data directory was not touched, so the old plugin goes on where it stopped.
