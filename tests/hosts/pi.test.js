@@ -555,6 +555,7 @@ const HISTORY = [
   { type: 'compaction', id: 'a4', timestamp: 'T4', summary: 'The port is set.' },
   { type: 'custom_message', id: 'a5', timestamp: 'T5', customType: 'other', content: 'port note' },
   { type: 'custom_message', id: 'a6', timestamp: 'T6', customType: 'compact-wise-note', content: 'port of ours' },
+  { type: 'custom_message', id: 'a7', timestamp: 'T7', customType: 'evercontext-continuation', content: 'port of ours, earlier name' },
 ]
 
 test('recall finds words in any case, in what the model could have seen', () => {
@@ -563,7 +564,7 @@ test('recall finds words in any case, in what the model could have seen', () => 
   assert.match(text, /\[toolResult:read, entry a2, T2\] \.\.\.x+PORT 8431y+\.\.\./)
   assert.match(text, /compaction, entry a4/)
   assert.match(text, /custom:other, entry a5/)
-  assert.doesNotMatch(text, /a3|a6/)
+  assert.doesNotMatch(text, /a3|a6|a7/)
   assert.ok(text.length < 1_000)
 })
 

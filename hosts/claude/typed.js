@@ -3,8 +3,8 @@ import { isSentByOrca, withoutOrcaNotes } from '../orca-text.js'
 /** Starts of whole messages that reach a session as a user's and that nobody typed. */
 const INJECTED = new RegExp([
   /Caveat: /, /\[Request interrupted/, /This session is being continued from a previous conversation/,
-  // Any plugin's prompt, ours included, and another session's.
-  /The \S+ plugin sent a message/, /Another Claude session sent a message/, /\[compact-wise\]/, /\[self-compact/,
+  // Any plugin's prompt, ours included, and another session's. Resumed sessions have lines under our earlier names.
+  /The \S+ plugin sent a message/, /Another Claude session sent a message/, /\[(?:compact-wise|evercontext)\]/, /\[self-compact/,
 ].map((r) => r.source).join('|'))
 
 /** A pasted block's closing tag repeats its id; the other tags are the host's and its hooks'. */
@@ -32,7 +32,7 @@ export function asTyped(text) {
 export function typedText(text) {
   const line = asTyped(text)
   // The arguments of /compact may be our own instructions.
-  if (line !== text && (/^\/compact\b/.test(line) || !REQUEST.test(line.replace(/^\S+/, '')))) return undefined
+  if (line !== text && (/^\/compact(?!\S)/.test(line) || !REQUEST.test(line.replace(/^\S+/, '')))) return undefined
   const rest = line.replace(BLOCK, (block, tag) => (HOST_TAG.test(tag) ? '' : block)).trim()
   if (INJECTED.exec(rest)?.index === 0 || isSentByOrca(rest)) return undefined
   // Only the host's tags or Orca's notes: they speak for themselves.

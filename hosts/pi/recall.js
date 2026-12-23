@@ -14,6 +14,9 @@ const EMPTY = 'No match in the session history. Try another word, or a /regular 
 export const textOf = (content) =>
   typeof content === 'string' ? content : Array.isArray(content) ? content.filter((b) => b?.type === 'text').map((b) => b.text).join('\n') : ''
 
+/** Our own messages, also from when the plugin was called evercontext. */
+const OURS = /^(?:compact-wise|evercontext)-/
+
 /** What the model could have seen, compacted or not, oldest first. @param {Entry[]} entries */
 function recordsOf(entries) {
   return entries.flatMap((entry) => {
@@ -24,7 +27,7 @@ function recordsOf(entries) {
       return record(message.role === 'toolResult' ? `toolResult:${message.toolName ?? ''}` : message.role, textOf(message.content))
     }
     if (type === 'compaction' || type === 'branch_summary') return record(type, summary ?? '')
-    if (type === 'custom_message' && !customType.startsWith('compact-wise')) return record(`custom:${customType}`, textOf(content))
+    if (type === 'custom_message' && !OURS.test(customType)) return record(`custom:${customType}`, textOf(content))
     return []
   })
 }

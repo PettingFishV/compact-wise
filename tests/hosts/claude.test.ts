@@ -249,13 +249,28 @@ test('what a person wrote after a slash command counts, a bare command does not'
   const row = (name: string, args: string) => `<command-name>/${name}</command-name>\n<command-message>${name}</command-message>\n<command-args>${args}</command-args>`
   await turn(engine, 40_000, row('model', 'opus'))
   await turn(engine, 40_000, row('goal', CHINESE))
+  await turn(engine, 40_000, row('compact-wise', 'FOR US TOO'))
   await turn(engine, LARGE, row('compact', 'OUR OWN INSTRUCTIONS'))
   await talk.wait(QUIET_MS)
   const [summary] = talk.seen.summaries
   expect(summary).toContain(`/goal ${CHINESE}`)
+  expect(summary).toContain('/compact-wise FOR US TOO')
   expect(summary).toContain('Chinese')
   expect(summary).not.toContain('OUR OWN')
   expect(summary).not.toContain('/model')
+})
+
+test('our own lines are nobody\'s words, under the earlier names too', async ($, on) => {
+  const engine = await begin($, on)
+  const { talk } = engine
+  for (const name of ['compact-wise', 'evercontext', 'self-compact']) {
+    await talk.prompt(`[${name}] OWN LINE`, 'mail')
+    await talk.step(LARGE)
+    await talk.end()
+  }
+  await talk.wait(QUIET_MS)
+  expect(talk.seen.summaries[0]).toContain('fix the build')
+  expect(talk.seen.summaries[0]).not.toContain('OWN LINE')
 })
 
 test('a slash command that waited for its own turn takes over from the continuation', async ($, on) => {
