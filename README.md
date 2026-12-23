@@ -184,7 +184,7 @@ jq -c 'select(.result | test("^(judge|quiet|queued|done)"))' ~/.claude/everconte
 - dsh's summarizer takes no instructions. There the handoff and the model's notes are handed back after the compaction, and do not shape the summary.
 - dsh has no footer and no dialog. The `user_requested` flag that the model sets is trusted and logged.
 - Some gateways and virtual models report no price and have a name the plugin does not know. They get the default lines. Set `quietGainK` and `steerGainK` if that is wrong for you.
-- The checks in real hosts have run on Windows 11 only, most of them with a scripted model. With real models there have been only a few short runs. Several cases, such as the private question with a real model on dsh and Pi, are not verified. The full list is in [TESTING](./docs/en/TESTING.md).
+- The checks in real hosts have run on Windows 11 only, most of them with a scripted model. With real models there have been only a few short runs on each host, most with a small model. On dsh and Pi the private question ran once each, with lowered thresholds; the default ones are not verified with a real model there. The full list is in [TESTING](./docs/en/TESTING.md).
 
 ## FAQ
 
