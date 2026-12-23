@@ -24,7 +24,18 @@ const lang = (v) => {
 const PARSE = { enabled: flag, quietCompact: flag, quietAfterMin: positive, quietGainK: positive, steerGainK: positive, language: lang }
 
 /**
- * An invalid value keeps its default and is reported. Unknown keys belong to the adapter and are ignored.
+ * The adapter's own settings with a value it cannot use.
+ * @param {Record<string, unknown>} input
+ * @param {Record<string, (value: unknown) => boolean>} isValid by key
+ */
+export const invalidKeys = (input, isValid) =>
+  Object.keys(isValid).filter((key) => ![undefined, null, ''].includes(/** @type {any} */ (input[key])) && !isValid[key](input[key]))
+
+/** @param {unknown} v */
+export const isText = (v) => typeof v === 'string'
+
+/**
+ * An invalid value keeps its default and is reported. Unknown keys belong to the adapter (see invalidKeys) and are ignored.
  * @param {unknown} input
  * @returns {import('./types.d.ts').ResolvedConfig}
  */

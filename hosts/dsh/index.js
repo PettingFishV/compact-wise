@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { resolveConfig } from '../../core/config.js'
+import { invalidKeys, isText, resolveConfig } from '../../core/config.js'
 import { createController } from '../../core/controller.js'
 import { writeLog } from '../../core/log.js'
 import { compactTool } from '../../core/schema.js'
@@ -50,10 +50,11 @@ export function apply(ctx, options = {}) {
       return () => clearTimeout(timer)
     },
     files: nodeFiles,
-    dataDir: (options.dataDir || join(home, NAME)).replaceAll('\\', '/'),
+    dataDir: (isText(options.dataDir) && options.dataDir ? options.dataDir : join(home, NAME)).replaceAll('\\', '/'),
   }
   void writeLog(host, { result: 'loaded' })
   const resolved = resolveConfig(options)
+  resolved.invalid.push(...invalidKeys(options, { dataDir: isText }))
   const controller = createController(host, resolved)
   /** @type {Map<string, Entry>} */
   const entries = new Map()

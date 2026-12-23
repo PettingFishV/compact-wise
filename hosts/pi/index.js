@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { getAgentDir } from '@earendil-works/pi-coding-agent'
-import { resolveConfig } from '../../core/config.js'
+import { invalidKeys, isText, resolveConfig } from '../../core/config.js'
 import { createController } from '../../core/controller.js'
 import { writeLog } from '../../core/log.js'
 import { TOOL, compactTool } from '../../core/schema.js'
@@ -11,6 +11,14 @@ import { NAME, createSession, handoffAsSummary } from './session.js'
 
 /** Pi's summarizer cuts each tool result here. */
 const TOOL_RESULT_CHARS = 2_000
+
+/** The settings only Pi has. @type {Parameters<typeof invalidKeys>[1]} */
+const OWN = {
+  dataDir: isText,
+  strategy: (v) => v === 'summary' || v === 'handoff',
+  recall: (v) => typeof v === 'boolean',
+  status: (v) => typeof v === 'boolean',
+}
 
 /** @param {string} dataDir @returns {import('../../core/types.d.ts').Host} */
 const createHost = (dataDir) => ({
@@ -68,6 +76,7 @@ export default function evercontext(pi) {
     const host = createHost(typeof input.dataDir === 'string' && input.dataDir ? input.dataDir : join(getAgentDir(), NAME))
     await writeLog(host, { result: 'loaded' })
     const resolved = resolveConfig(input)
+    resolved.invalid.push(...invalidKeys(input, OWN))
     const tool = compactTool(resolved.config)
     const own = { recall: input.recall !== false, status: input.status !== false }
     const next = { ctx, sent: undefined, compacting: undefined, stopped: undefined, started: undefined }

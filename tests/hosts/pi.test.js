@@ -64,6 +64,15 @@ test('without dataDir the log goes under the agent directory', async (t) => {
   assert.equal(JSON.parse(await world.read('evercontext/log.jsonl')).host, 'pi')
 })
 
+test('Pi\'s own invalid settings keep their defaults and are reported', async (t) => {
+  const own = { strategy: 'handof', recall: 'no', status: 1 }
+  const { pi, turn, rows, logged } = await open(t, { settings: { evercontext: own } })
+  assert.ok(pi.tools.has('evercontext_recall'))
+  await turn(150_000)
+  await logged('config-invalid')
+  assert.deepEqual((await rows()).find((row) => row.result === 'config-invalid').keys, Object.keys(own))
+})
+
 test('where the process ends with the turn, in a pi-subagents child, or when off, nothing is registered', async (t) => {
   for (const o of /** @type {const} */ ([{ mode: 'print' }, { mode: 'json' }, { child: true }, { settings: { evercontext: { enabled: false } } }])) {
     await t.test(JSON.stringify(o), async (t2) => {

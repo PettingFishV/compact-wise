@@ -48,6 +48,18 @@ test('without dataDir the log goes under DSH_HOME', async (t) => {
   assert.equal(JSON.parse(await world.read('evercontext/log.jsonl')).host, 'dsh')
 })
 
+test('a dataDir that is not text is reported and does not stop the plugin from loading', async (t) => {
+  const old = process.env.DSH_HOME
+  t.after(() => { if (old === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = old })
+  const world = await createWorld(t)
+  process.env.DSH_HOME = world.dir
+  const dsh = startDsh(world, { options: { dataDir: 5 } })
+  dsh.type('please go on')
+  await dsh.step(150_000)
+  dsh.end()
+  await world.until('the row', async () => (await world.read('evercontext/log.jsonl')).includes('"keys":["dataDir"]'))
+})
+
 test('dataDir is not reported as an unknown setting', async (t) => {
   const { turn, rows, logged, world } = await open(t, { options: { quietAfterMin: 'soon' } })
   await turn(150_000)
