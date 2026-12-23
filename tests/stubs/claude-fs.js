@@ -9,7 +9,7 @@ export function memoryHost(on, env = {}) {
   const key = (path) => path.replace(/^[A-Za-z]:/, '').replaceAll('\\', '/')
   /** @type {Map<string, { text: string, version: number }>} */
   const files = new Map()
-  /** @type {{ beforeWrite?: (path: string) => void, beforeRename?: (path: string) => string | undefined }} beforeRename: a refusal */
+  /** @type {{ beforeWrite?: (path: string) => string | void, beforeRename?: (path: string) => string | undefined }} each may return a refusal */
   const hooks = {}
   /**
    * @param {string} path
@@ -32,7 +32,12 @@ export function memoryHost(on, env = {}) {
   })
   on('fs.read', (_, e) => (files.has(key(e.path)) ? { value: files.get(key(e.path))?.text } : { deny: 'ENOENT' }))
   on('fs.write', (_, e) => {
-    hooks.beforeWrite?.(key(e.path))
+    const refusal = hooks.beforeWrite?.(key(e.path))
+    if (refusal) {
+      // A full disk leaves a part.
+      put(key(e.path), '')
+      return { deny: refusal }
+    }
     const version = files.get(key(e.path))?.version ?? 0
     if (e.ifVersion !== undefined && e.ifVersion !== version) return { value: { isSet: false, version } }
     const next = put(key(e.path), e.text)

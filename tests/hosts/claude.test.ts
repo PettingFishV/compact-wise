@@ -91,6 +91,16 @@ test('a write that fails leaves no temporary file, and the compaction goes on', 
   expect([...files.keys()].filter((path) => path.endsWith('.tmp'))).toEqual([])
 })
 
+test('a temporary file that could not be written whole is removed', async ($, on) => {
+  const engine = await begin($, on)
+  const { files, hooks, talk } = engine
+  hooks.beforeWrite = (path) => (path.endsWith('.tmp') ? 'ENOSPC: no space left on device' : undefined)
+  await turn(engine, LARGE)
+  await talk.wait(QUIET_MS)
+  expect(talk.seen.summaries.length).toBe(1)
+  expect([...files.keys()].filter((path) => path.endsWith('.tmp'))).toEqual([])
+})
+
 // What a person typed
 
 test('the first request survives two compactions, without pasted text and reminders', async ($, on) => {

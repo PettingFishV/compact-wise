@@ -24,16 +24,23 @@ export function claudeFiles(engine) {
   async function write(path, text) {
     writes += 1
     const temporary = `${path}.${Date.now().toString(36)}-${writes}.tmp`
-    await engine().fs.write(temporary, text)
+    try {
+      await engine().fs.write(temporary, text)
+      return await moved(temporary, path)
+    } catch (error) {
+      await engine().fs.remove(temporary).catch(() => {})
+      throw error
+    }
+  }
+
+  /** @param {string} from @param {string} to */
+  async function moved(from, to) {
     for (let tries = 1; ; tries += 1) {
       try {
-        return await engine().fs.rename(temporary, path)
+        return await engine().fs.rename(from, to)
       } catch (error) {
-        if (tries < RENAME_TRIES && IN_USE.test(String(error))) await wait(tries)
-        else {
-          await engine().fs.remove(temporary).catch(() => {})
-          throw error
-        }
+        if (tries === RENAME_TRIES || !IN_USE.test(String(error))) throw error
+        await wait(tries)
       }
     }
   }

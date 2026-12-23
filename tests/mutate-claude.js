@@ -27,7 +27,8 @@ const MUTATIONS = [
   [files, 'UPDATE_TRIES = 12', 'UPDATE_TRIES = 13'],
   [files, 'if (old.length <= rotateAt)', 'if (true)'],
   [files, "'.1$1'", "'.2$1'"],
-  [files, 'tries < RENAME_TRIES && IN_USE.test(String(error))', 'false'],
+  [files, 'tries === RENAME_TRIES || !IN_USE.test(String(error))', 'true'],
+  [files, '    try {\n      await engine().fs.write(temporary, text)\n', '    await engine().fs.write(temporary, text)\n    try {\n'],
   [files, 'await engine().fs.remove(temporary).catch(() => {})', ''],
 
   // What a person typed
