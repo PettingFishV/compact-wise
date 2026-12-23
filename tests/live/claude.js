@@ -144,6 +144,20 @@ const SCENARIOS = [
     },
   },
   {
+    name: 'a person types while it compacts',
+    options: { quietCompact: false },
+    async run(t) {
+      t.world.slowSummary = 5_000
+      await turn(t, 'CALL it')
+      await t.until('a compaction', () => t.of('summary').length === 1)
+      await t.pause(1_000)
+      await t.say('TYPED MEANWHILE')
+      await t.until('the typed text', () => t.of('turn').some((c) => c.last.includes('TYPED MEANWHILE')), 30_000)
+      await t.pause(6_000)
+      equal(t.results().includes('continued'), false, 'a continuation')
+    },
+  },
+  {
     name: 'a failed compaction gives the task back',
     options: { quietCompact: false },
     async run(t) {

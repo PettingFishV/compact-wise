@@ -355,6 +355,26 @@ test('a background agent that keeps the host busy does not hold the task', async
   expect(talk.seen.submitted.length).toBe(1)
 })
 
+test('text typed during a compaction at a terminal, which is idle before it takes it, takes over', async ($, on) => {
+  const engine = await begin($, on)
+  const { talk, results } = engine
+  await queue(engine)
+  await talk.end()
+  await talk.state('busy')
+  await talk.wait(2_000)
+  await talk.state('idle')
+  await talk.wait(400)
+  await talk.prompt('do this instead')
+  await talk.wait(QUEUE_MS)
+  // The host may be idle before it reports the end.
+  await talk.state('idle')
+  await talk.end()
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.summaries.length).toBe(1)
+  expect(talk.seen.submitted).toEqual([])
+  expect(await results()).not.toContain('continued')
+})
+
 test('an Orca compaction whose size nobody tells names only the size before', async ($, on) => {
   const engine = await begin($, on, ORCA)
   const { talk } = engine
