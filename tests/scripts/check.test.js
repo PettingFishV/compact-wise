@@ -12,9 +12,10 @@ test('impureCore refuses host modules, files outside core and host globals', () 
   const bad = [
     "import fs from 'node:fs'", "import 'fs'", "import { x } from '../hosts/node-files.js'", "await import('node:os')",
     'const e = process.env', 'Buffer.from(x)', 'setTimeout(run, 5)',
+    "export { x } from 'node:path'", 'clearInterval(timer)', 'globalThis.x', 'AbortSignal.timeout(5)', 'const now = Date.now()', 'const now = new Date()',
   ]
   for (const line of bad) assert.equal(impureCore('core/a.js', line).length, 1, line)
-  const good = ["import { x } from './log.js'", '// process.env is off limits', '/* Buffer */ const a = 1', 'const p = host.process']
+  const good = ["import { x } from './log.js'", '// process.env is off limits', '/* Buffer */ const a = 1', 'const p = host.process', 'new Date(host.now())']
   for (const line of good) assert.deepEqual(impureCore('core/a.js', line), [], line)
   assert.match(impureCore('core/a.js', '/*\n*/\nBuffer')[0], /core\/a\.js:3:/)
 })

@@ -12,7 +12,11 @@ export function versionMismatch(versions) {
   return all.every(Boolean) && new Set(all).size === 1 ? [] : [`versions differ: ${JSON.stringify(versions)}`]
 }
 
-const HOST_GLOBAL = /(?<![.\w$'"])(process|Buffer|require|setTimeout|setInterval|setImmediate|fetch)\b(?!\s*:)/
+const HOST_GLOBAL = new RegExp([
+  /(?<![.\w$'"])(process|Buffer|require|globalThis|console|performance|fetch|queueMicrotask|(?:set|clear)(?:Timeout|Interval|Immediate))\b(?!\s*:)/,
+  // Time comes from Host too.
+  /\b(AbortSignal\.timeout|Date\.now|new Date(?=\(\)))/,
+].map((r) => r.source).join('|'))
 
 /**
  * Core also runs in Claude Code's mod runtime, which has no node: modules.
@@ -26,7 +30,8 @@ export function impureCore(file, source) {
   for (const [i, line] of code.split('\n').entries()) {
     const target = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/.exec(line)?.[1]
     if (target !== undefined && (!target.startsWith('./') || target.includes('..'))) out.push(`${file}:${i + 1}: core imports ${target}`)
-    const global = HOST_GLOBAL.exec(line)?.[1]
+    const [, name, clock] = HOST_GLOBAL.exec(line) ?? []
+    const global = name ?? clock
     if (global !== undefined) out.push(`${file}:${i + 1}: core uses ${global}`)
   }
   return out
