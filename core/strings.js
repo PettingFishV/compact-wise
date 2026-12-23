@@ -75,7 +75,7 @@ const en = {
   compacted: (before, after, file) => `[evercontext] Context compacted (${before}% -> ${percent(after)}). Handoff: ${file}`,
   /** @param {number} n */
   more: (n) => `- (${n} more in the handoff file)`,
-  resume: 'Continue with the next step now. The summary is lossy: read the handoff for details, do not guess or redo the work.',
+  resume: 'Continue with the next step now. If a turn after the compaction, such as one that answered mail, already did the next step, do not do it again: go on from there. The summary is lossy: read the handoff for details, do not guess or redo the work.',
   /** @param {string} reason @param {string} next @param {string} file */
   failedResume: (reason, next, file) => `[evercontext] compact_now did not run (${reason}). Nothing was compacted and the full context is still here. Do not call compact_now again until the next reminder; continue the task now.\nNext step: ${next}\nHandoff: ${file}`,
   interjected: 'The user wrote after this handoff was made. Where their message differs from it, follow the user.',
@@ -205,7 +205,7 @@ const zh = {
 
   compacted: (before, after, file) => `[evercontext] 上下文已压缩（${before}% -> ${percent(after)}）。交接单：${file}`,
   more: (n) => `- （另有 ${n} 条见交接单）`,
-  resume: '现在按下一步继续。摘要会丢细节：需要时回读交接单，不要猜，也不要重做。',
+  resume: '现在按下一步继续。如果压缩后的某一轮（例如处理邮件的那轮）已经做完下一步，不要再做一次，接着往下做。摘要会丢细节：需要时回读交接单，不要猜，也不要重做。',
   failedResume: (reason, next, file) => `[evercontext] compact_now 未执行（${reason}）。上下文没有压缩，内容都还在。下次提醒之前不要再调用 compact_now，现在继续任务。\n下一步：${next}\n交接单：${file}`,
   interjected: '交接单写好之后用户又发过消息。两者不一致时，以用户的消息为准。',
   failedNote: (reason) => `[evercontext] 排队的 compact_now 未能执行（${reason}），已丢弃。若仍要压缩，请用最新状态重新调用。`,
