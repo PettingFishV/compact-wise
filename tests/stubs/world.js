@@ -7,6 +7,18 @@ const realTimeout = setTimeout
 /** @param {number} ms */
 const realDelay = (ms) => new Promise((resolve) => { realTimeout(resolve, ms) })
 
+/** `maxRetries` of `rm` waits on the mocked setTimeout, so it would never settle. @param {string} dir */
+async function remove(dir) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await rm(dir, { recursive: true, force: true })
+    } catch (error) {
+      if (tries === 50) throw error
+      await realDelay(20)
+    }
+  }
+}
+
 /** What a compaction of the scripted host does. @typedef {{ after: number } | 'nothing' | 'overloaded' | 'stopped' | 'timeout' | 'vetoed'} Outcome */
 
 export const COMPACT = 'COMPACT: all done\nkeep port 8431'
@@ -19,7 +31,7 @@ export async function createWorld(t) {
   t.after(async () => {
     // A row still on its way would make the directory come back.
     await realDelay(20)
-    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
+    await remove(dir)
   })
   /** @template T @param {T[]} list the last one repeats @returns {T} */
   const next = (list) => (list.length > 1 ? /** @type {T} */ (list.shift()) : list[0])

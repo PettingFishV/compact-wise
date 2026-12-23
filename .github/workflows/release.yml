@@ -14,6 +14,7 @@ jobs:
   release:
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -36,6 +37,7 @@ jobs:
     needs: release
     if: vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write

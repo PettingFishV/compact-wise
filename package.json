@@ -45,7 +45,7 @@
   },
   "scripts": {
     "check": "tsc && node scripts/check.js",
-    "test": "node --import ./tests/stubs/register.js --test \"tests/**/*.test.js\"",
+    "test": "node --import ./tests/stubs/register.js --test --test-timeout=60000 \"tests/**/*.test.js\"",
     "test:claude": "claude plugin validate . && claude plugin test ."
   },
   "peerDependencies": {
