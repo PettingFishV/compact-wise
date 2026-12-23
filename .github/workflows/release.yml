@@ -1,0 +1,49 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Fails when the tag is not v<version> or the changelog has no section for it.
+      - run: node scripts/release-notes.js "$TAG" > "$RUNNER_TEMP/notes.md"
+      - run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$PRERELEASE"
+        env:
+          PRERELEASE: ${{ contains(github.ref_name, '-') }}
+
+  # Off unless the repository variable NPM_PUBLISH is 'true'. Uses npm trusted publishing, so there is no token.
+  npm:
+    needs: release
+    if: vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm publish --access public --tag "$DIST_TAG"
+        env:
+          DIST_TAG: ${{ contains(github.ref_name, '-') && 'next' || 'latest' }}

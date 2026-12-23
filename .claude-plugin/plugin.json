@@ -1,6 +1,6 @@
 {
   "name": "evercontext",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "Compacts long coding-agent sessions at quiet moments the model approves, with a self-written handoff in the middle of a long task. One package for Claude Code, DeepSeek Harness and Pi.",
   "author": {
     "name": "w21180239"

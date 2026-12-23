@@ -1,0 +1,43 @@
+# Changelog
+
+## 1.0.0-rc.1
+
+First release candidate. One package for Claude Code, DeepSeek Harness (dsh) and Pi replaces three separate plugins: claude-code-self-compact, dsh-self-compact and pi-self-compact. To switch, see [MIGRATION](./docs/en/MIGRATION.md).
+
+### What it does
+
+- Quiet compaction: some minutes after a turn, a large context is put to the model in private. It compacts only when the model says that this is a good point.
+- `compact_now`: in a long turn the model writes a handoff and asks for the compaction itself. The work resumes at its next step.
+- The lines are measured from the size a compaction leaves behind, which is learned per project, and scaled by the price of a cache read for the model in use. They stay below a price jump at large prompt sizes.
+- `/evercontext` shows the size and the lines, `/evercontext now` compacts at once.
+- One log format on all hosts: [LOG-FORMAT](./docs/en/LOG-FORMAT.md).
+
+### Changed from the three earlier plugins
+
+All hosts:
+
+- A `compact_now` that finally fails resumes the task.
+- Pending items and drafts are never cut.
+- Code, paths, logs, and mail and automation runs sent by Orca no longer decide the chat language.
+- An invalid setting keeps its default and is reported.
+- A compaction that never answers ends after 10 minutes.
+- `enabled: false` declares no tool.
+
+Claude Code:
+
+- A failed `/compact` in an Orca chat is reported as a failure.
+- A stop is recognised by the host's event, not by its error text.
+- `silentCompact` is now `quietCompact`, and the handoff field `next` is now `next_step`.
+
+dsh:
+
+- The default lines are 70k and 130k, scaled by price, in place of 140k and 250k.
+- The model hears of a compaction only once it is in the log.
+- Requires dsh 0.3.0-alpha.1 or later. Headless and SDK runs have no `compact_now`.
+- New: the command, and `Esc` drops a queued request.
+
+Pi:
+
+- A stop is recognised by the compaction's signal.
+- The settings key is `evercontext` and the recall tool `evercontext_recall`.
+- A small context is compacted on request after a dialog. The earlier check of the user's wording is gone.

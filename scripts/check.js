@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { sections } from './release-notes.js'
 
 /**
  * @param {Record<string, string | undefined>} versions file -> version
@@ -55,7 +56,9 @@ function main() {
   const problems = [
     ...versionMismatch({
       'package.json': JSON.parse(read('package.json')).version,
+      'package-lock.json': JSON.parse(read('package-lock.json')).version,
       'plugin.json': JSON.parse(read('.claude-plugin/plugin.json')).version,
+      'CHANGELOG.md': sections(read('CHANGELOG.md'))[0]?.version,
     }),
     ...files.filter((f) => /^core\/.*\.js$/.test(f)).flatMap((f) => impureCore(f, read(f))),
     ...files.filter((f) => /\.(js|ts|json|ya?ml)$/.test(f) && f !== 'core/strings.js').flatMap((f) => nonAscii(f, read(f))),
