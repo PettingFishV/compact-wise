@@ -129,7 +129,7 @@ const en = {
   toastFailed: (reason) => `compaction not run: ${reason}`,
   toastStopped: 'the work could not be resumed by itself; send any message to go on',
   /** @param {string} keys */
-  invalidConfig: (keys) => `evercontext: invalid settings, defaults used: ${keys}`,
+  invalidConfig: (keys) => `invalid settings, defaults used: ${keys}`,
   command: {
     description: 'Context size and compaction lines; "now" compacts at once',
     off: 'evercontext is off in this session',
@@ -242,7 +242,7 @@ const zh = {
   toastDone: (before, after) => `已压缩 ${percent(before)} -> ${percent(after)}`,
   toastFailed: (reason) => `压缩未执行：${reason}`,
   toastStopped: '没能自动续接，发一条消息即可继续',
-  invalidConfig: (keys) => `evercontext：设置无效，已用默认值：${keys}`,
+  invalidConfig: (keys) => `设置无效，已用默认值：${keys}`,
   command: {
     description: '查看上下文大小和各条压缩线；加 now 立即压缩',
     off: '本会话没有启用 evercontext',

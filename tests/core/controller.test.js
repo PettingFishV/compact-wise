@@ -241,7 +241,7 @@ test('sessions: two side by side share P and nothing else', async () => {
 test('config: invalid settings are told once, to a session with a person', async () => {
   const h = fakeHost({ config: { quietAfterMin: 'soon', enabled: 1 } })
   assert.deepEqual(h.open({ subagent: true }).notified, [])
-  assert.deepEqual(h.open().notified, ['warn: evercontext: invalid settings, defaults used: enabled, quietAfterMin'])
+  assert.deepEqual(h.open().notified, ['warn: invalid settings, defaults used: enabled, quietAfterMin'])
   assert.deepEqual(h.open().notified, [])
   await settle()
   assert.deepEqual(h.log().map((row) => [row.result, row.keys]), [['config-invalid', ['enabled', 'quietAfterMin']]])
