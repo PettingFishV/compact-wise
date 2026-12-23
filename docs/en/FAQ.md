@@ -56,7 +56,7 @@ The plugin makes no network calls of its own and sends no telemetry. The private
 
 In `handoff/` in the data directory. The message the model gets after the compaction names the file. The data directory is:
 
-- Claude Code: `~/.claude/evercontext`
+- Claude Code: `~/.claude/evercontext`, also when `CLAUDE_CONFIG_DIR` is set
 - dsh: `$DSH_HOME/evercontext`, by default `~/.dsh/evercontext`
 - Pi: `<agent directory>/evercontext`, by default `~/.pi/agent/evercontext`
 

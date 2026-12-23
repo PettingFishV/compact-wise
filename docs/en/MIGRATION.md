@@ -2,7 +2,7 @@
 
 From claude-code-self-compact, dsh-self-compact or pi-self-compact to Evercontext.
 
-Remove the old plugin before you install the new one. With both, the model sees two `compact_now` tools and two timers run. There is no compatibility code: old names and old settings keys are not read.
+Remove the old plugin before you install the new one. With both, the model sees two `compact_now` tools and two timers run. There is no compatibility code: old names and old settings keys are not read. To install from a local clone instead of GitHub, use the commands in the [README](../../README.md#from-a-local-clone).
 
 ## Before you start
 
@@ -11,7 +11,7 @@ Remove the old plugin before you install the new one. With both, the model sees 
 
 | Host | Files |
 | --- | --- |
-| Claude Code | `~/.claude/settings.json`. If you use `CLAUDE_CONFIG_DIR`, the `settings.json` in each of those directories |
+| Claude Code | `settings.json`, `plugins/installed_plugins.json` and `plugins/known_marketplaces.json` in `~/.claude`. If you use `CLAUDE_CONFIG_DIR`, the same files in each of those directories. For a plugin in project scope, also `.claude/settings.json` in that project |
 | dsh | `package.json`, `pnpm-lock.yaml` and `cordis.patch.yml` in `~/.dsh/profiles/<name>/` |
 | Pi | `~/.pi/agent/settings.json`, and `.pi/settings.json` in projects that use it |
 
@@ -40,7 +40,7 @@ If a permission rule, hook or instruction file names the old tool, change it the
 | dsh | `~/.dsh/self-compact` | `$DSH_HOME/evercontext`, by default `~/.dsh/evercontext` |
 | Pi | `<agent directory>/self-compact` | `<agent directory>/evercontext` |
 
-Only `profile.json`, the learned sizes, is worth copying. Its format is the same. Without it each project learns again, and trusts its own estimate after three compactions. Do not copy the logs: the row names differ. Run only the lines for the hosts you have. If `DSH_HOME` is set, the dsh target is `$DSH_HOME/evercontext`.
+Only `profile.json`, the learned sizes, is worth copying. Its format is the same. Without it each project learns again, and trusts its own estimate after three compactions. Do not copy the logs: the row names differ. Run only the lines for the hosts you have. If `DSH_HOME` is set, the dsh target is `$DSH_HOME/evercontext`. The Claude Code target is the same for every `CLAUDE_CONFIG_DIR`.
 
 ```sh
 mkdir -p ~/.claude/evercontext && cp ~/.claude/self-compact/profile.json ~/.claude/evercontext/
@@ -80,11 +80,13 @@ echo '{"language": "zh"}' | claude plugin configure evercontext@evercontext --va
 | `quietAfterMin` | The same. The minimum of 1 is gone; any number above 0 works |
 | `enabled`, `releaseStopHooks` | The same |
 
-A plugin that was installed in project scope has to be uninstalled in that project: `claude plugin uninstall self-compact@claude-code-self-compact --scope project`. If you use several configuration directories, repeat all the steps, settings included, with `CLAUDE_CONFIG_DIR` set to each. Where these directories share one `plugins` directory through a link, the second uninstall fails with "not found in installed plugins". Then delete the old plugin's entries from `enabledPlugins`, `extraKnownMarketplaces` and `pluginConfigs` in that `settings.json` by hand, and go on with the two commands that install Evercontext.
+The old plugin can be installed in user and in project scope at once. `claude plugin list` shows one entry with its scope for each. The first command above removes only the one in user scope. Remove the other in its project: `claude plugin uninstall self-compact@claude-code-self-compact --scope project`.
+
+If you use several configuration directories, repeat all the steps, settings included, with `CLAUDE_CONFIG_DIR` set to each. Where these directories share one `plugins` directory through a link, the second uninstall fails with "not found in installed plugins". Then delete the old plugin's entries from `enabledPlugins`, `extraKnownMarketplaces` and `pluginConfigs` in that `settings.json` by hand, and go on with the two commands that install Evercontext.
 
 ## dsh
 
-Evercontext needs dsh 0.3.0-alpha.1 or later. dsh-self-compact also ran on 0.2.2.
+Evercontext needs dsh 0.3.0-alpha.1 or later, and `dsh plugin` needs pnpm on `PATH`. dsh-self-compact also ran on 0.2.2.
 
 ```sh
 dsh plugin --profile <name> remove dsh-self-compact

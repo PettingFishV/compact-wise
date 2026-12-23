@@ -50,7 +50,7 @@ P = 80k、模型价格比例常见时，三条线是 115k、150k 和 210k。安�
 | 宿主 | 版本 |
 | --- | --- |
 | [Claude Code](https://claude.com/claude-code) | 在 2.1.357 上测过 |
-| DeepSeek Harness（dsh） | 0.3.0-alpha.1 或更新，低于 0.4。在 0.3.0-rc.4 上测过 |
+| DeepSeek Harness（dsh） | 0.3.0-alpha.1 或更新，低于 0.4。在 0.3.0-rc.4 上测过。它的插件命令需要 `PATH` 里有 [pnpm](https://pnpm.io) |
 | [Pi](https://pi.dev) | 在 1.10.0 上测过 |
 
 没有构建步骤，没有运行时依赖。
@@ -95,6 +95,22 @@ pi install git:github.com/w21180239/evercontext
 | Claude Code | `marketplace add` 里写 `w21180239/evercontext@<tag>` |
 | dsh | `github:w21180239/evercontext#<tag>` |
 | Pi | `git:github.com/w21180239/evercontext@<tag>` |
+
+### 从本地克隆安装
+
+适合宿主连不上 GitHub 的机器，或者要改代码时。`<path>` 是克隆目录的绝对路径：
+
+```sh
+git clone https://github.com/w21180239/evercontext.git
+```
+
+| 宿主 | 命令 |
+| --- | --- |
+| Claude Code | `claude plugin marketplace add <path>`，再 `claude plugin install evercontext@evercontext` |
+| dsh | `dsh plugin --profile <name> add link:<path>`。pnpm 会警告 peer dependencies，插件照常加载 |
+| Pi | `pi install <path>`。Pi 可能把它存成相对路径。卸载用 `pi remove <path>` |
+
+三家都直接从克隆目录加载插件，所以目录要留在原处。`git pull` 之后重启宿主。
 
 ## 会看到什么
 
@@ -165,6 +181,8 @@ Pi 写在 `~/.pi/agent/settings.json`：
 | Claude Code | `~/.claude/evercontext` |
 | dsh | `$DSH_HOME/evercontext`，默认 `~/.dsh/evercontext` |
 | Pi | `<agent 目录>/evercontext`，默认 `~/.pi/agent/evercontext` |
+
+Claude Code 上这个目录不跟随 `CLAUDE_CONFIG_DIR`：同一用户的所有配置目录共用 `~/.claude/evercontext`，日志和学到的大小也在一起。
 
 - `log.jsonl`：每个事件一个 JSON 对象，包括每次判断的理由和 token 用量、每次压缩前后的大小、每次失败。超过 2 MB 移到 `log.1.jsonl`。每种记录见 [LOG-FORMAT](./docs/zh-cn/LOG-FORMAT.md)。
 - `handoff/`：交接单，里面有你的第一条消息和最近几条消息的原文，不会自动删除。

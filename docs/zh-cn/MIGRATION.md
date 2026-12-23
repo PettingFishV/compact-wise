@@ -2,7 +2,7 @@
 
 从 claude-code-self-compact、dsh-self-compact 或 pi-self-compact 换到 Evercontext。
 
-先卸旧的，再装新的。两个都在时，模型会看到两个 `compact_now`，也会有两套计时器。没有兼容代码：旧名字和旧设置键都不会读。
+先卸旧的，再装新的。两个都在时，模型会看到两个 `compact_now`，也会有两套计时器。没有兼容代码：旧名字和旧设置键都不会读。不从 GitHub 而从本地克隆安装时，命令见 [README](../../README.zh-cn.md#从本地克隆安装)。
 
 ## 开始之前
 
@@ -11,7 +11,7 @@
 
 | 宿主 | 文件 |
 | --- | --- |
-| Claude Code | `~/.claude/settings.json`。用了 `CLAUDE_CONFIG_DIR` 时，每个配置目录里的 `settings.json` 都要复制 |
+| Claude Code | `~/.claude` 里的 `settings.json`、`plugins/installed_plugins.json` 和 `plugins/known_marketplaces.json`。用了 `CLAUDE_CONFIG_DIR` 时，每个配置目录里的这几个文件都要复制。装在 project 范围的，还有那个项目里的 `.claude/settings.json` |
 | dsh | `~/.dsh/profiles/<name>/` 里的 `package.json`、`pnpm-lock.yaml` 和 `cordis.patch.yml` |
 | Pi | `~/.pi/agent/settings.json`，以及用到它的项目里的 `.pi/settings.json` |
 
@@ -40,7 +40,7 @@
 | dsh | `~/.dsh/self-compact` | `$DSH_HOME/evercontext`，默认 `~/.dsh/evercontext` |
 | Pi | `<agent 目录>/self-compact` | `<agent 目录>/evercontext` |
 
-值得复制的只有 `profile.json`，也就是学到的大小，格式没变。不复制也行，每个项目会重新学，压缩三次后开始采信自己的估计。日志不要复制，记录的名字不一样。只运行你装了的宿主那几行。设了 `DSH_HOME` 时，dsh 的目标目录是 `$DSH_HOME/evercontext`。
+值得复制的只有 `profile.json`，也就是学到的大小，格式没变。不复制也行，每个项目会重新学，压缩三次后开始采信自己的估计。日志不要复制，记录的名字不一样。只运行你装了的宿主那几行。设了 `DSH_HOME` 时，dsh 的目标目录是 `$DSH_HOME/evercontext`。Claude Code 的目标目录不随 `CLAUDE_CONFIG_DIR` 变。
 
 ```sh
 mkdir -p ~/.claude/evercontext && cp ~/.claude/self-compact/profile.json ~/.claude/evercontext/
@@ -80,11 +80,13 @@ echo '{"language": "zh"}' | claude plugin configure evercontext@evercontext --va
 | `quietAfterMin` | 不变。最小 1 分钟的限制没有了，大于 0 即可 |
 | `enabled`、`releaseStopHooks` | 不变 |
 
-装在 project 范围的插件，要在那个项目里卸载：`claude plugin uninstall self-compact@claude-code-self-compact --scope project`。有多个配置目录时，把 `CLAUDE_CONFIG_DIR` 依次设为每一个，重复以上全部步骤，包括设置。如果这些目录通过链接共用一个 `plugins` 目录，第二次卸载会报 “not found in installed plugins”。这时手动编辑那个 `settings.json`，从 `enabledPlugins`、`extraKnownMarketplaces` 和 `pluginConfigs` 里删掉旧插件的条目，再接着运行安装 Evercontext 的两条命令。
+旧插件可能同时装在 user 和 project 两个范围，`claude plugin list` 会各列一条，并写明范围。上面第一条命令只卸 user 范围的，另一个要到它的项目里卸：`claude plugin uninstall self-compact@claude-code-self-compact --scope project`。
+
+有多个配置目录时，把 `CLAUDE_CONFIG_DIR` 依次设为每一个，重复以上全部步骤，包括设置。如果这些目录通过链接共用一个 `plugins` 目录，第二次卸载会报 “not found in installed plugins”。这时手动编辑那个 `settings.json`，从 `enabledPlugins`、`extraKnownMarketplaces` 和 `pluginConfigs` 里删掉旧插件的条目，再接着运行安装 Evercontext 的两条命令。
 
 ## dsh
 
-Evercontext 需要 dsh 0.3.0-alpha.1 或更新。dsh-self-compact 在 0.2.2 上也能用。
+Evercontext 需要 dsh 0.3.0-alpha.1 或更新，`dsh plugin` 需要 `PATH` 里有 pnpm。dsh-self-compact 在 0.2.2 上也能用。
 
 ```sh
 dsh plugin --profile <name> remove dsh-self-compact

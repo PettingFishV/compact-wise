@@ -50,7 +50,7 @@ With P = 80k and a model at the usual price, that is 115k, 150k and 210k. The qu
 | Host | Version |
 | --- | --- |
 | [Claude Code](https://claude.com/claude-code) | Tested on 2.1.357 |
-| DeepSeek Harness (dsh) | 0.3.0-alpha.1 or later, below 0.4. Tested on 0.3.0-rc.4 |
+| DeepSeek Harness (dsh) | 0.3.0-alpha.1 or later, below 0.4. Tested on 0.3.0-rc.4. Its plugin commands need [pnpm](https://pnpm.io) on `PATH` |
 | [Pi](https://pi.dev) | Tested on 1.10.0 |
 
 There is no build step and there are no runtime dependencies.
@@ -95,6 +95,22 @@ The commands above follow the main branch. To stay on one release, add its tag:
 | Claude Code | `w21180239/evercontext@<tag>` in `marketplace add` |
 | dsh | `github:w21180239/evercontext#<tag>` |
 | Pi | `git:github.com/w21180239/evercontext@<tag>` |
+
+### From a local clone
+
+For a machine whose hosts cannot reach GitHub, or to work on the code. `<path>` is the absolute path of the clone:
+
+```sh
+git clone https://github.com/w21180239/evercontext.git
+```
+
+| Host | Commands |
+| --- | --- |
+| Claude Code | `claude plugin marketplace add <path>`, then `claude plugin install evercontext@evercontext` |
+| dsh | `dsh plugin --profile <name> add link:<path>`. pnpm warns about peer dependencies; the plugin loads anyway |
+| Pi | `pi install <path>`. Pi may store it as a relative path. To uninstall, run `pi remove <path>` |
+
+All three load the plugin from the clone itself, so keep it where it is. After a `git pull`, restart the host.
 
 ## What you see
 
@@ -165,6 +181,8 @@ What it keeps stays on your disk:
 | Claude Code | `~/.claude/evercontext` |
 | dsh | `$DSH_HOME/evercontext`, by default `~/.dsh/evercontext` |
 | Pi | `<agent directory>/evercontext`, by default `~/.pi/agent/evercontext` |
+
+On Claude Code the directory does not follow `CLAUDE_CONFIG_DIR`: all configuration directories of one user share `~/.claude/evercontext`, with its log and learned sizes.
 
 - `log.jsonl` has one JSON object per event: each verdict with its reason and token use, each compaction with the size before and after, each failure. Past 2 MB it moves to `log.1.jsonl`. All rows are described in [LOG-FORMAT](./docs/en/LOG-FORMAT.md).
 - `handoff/` has the handoffs. They hold your first message and your latest ones, word for word. They are not deleted for you.

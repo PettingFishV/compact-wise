@@ -56,7 +56,7 @@ jq -c 'select(.result | startswith("judge")) | {result, tokens, cost, reason}' ~
 
 在数据目录的 `handoff/` 里，压缩后模型收到的那条消息里有文件路径。数据目录是：
 
-- Claude Code：`~/.claude/evercontext`
+- Claude Code：`~/.claude/evercontext`，设了 `CLAUDE_CONFIG_DIR` 也一样
 - dsh：`$DSH_HOME/evercontext`，默认 `~/.dsh/evercontext`
 - Pi：`<agent 目录>/evercontext`，默认 `~/.pi/agent/evercontext`
 

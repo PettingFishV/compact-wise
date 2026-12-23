@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: installing from a local clone, pnpm for dsh, the data directory that Claude Code configurations share, and a fuller backup and two-scope removal in the migration guide.
+
 ## 1.0.0-rc.2
 
 - After a compaction, the model is told not to repeat a next step that another turn, such as one that answered mail, has already done.
