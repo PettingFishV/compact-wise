@@ -17,6 +17,8 @@ const COMMAND_SETTLE_MS = 1_000
 const QUEUED_MAX = 10
 /** A background agent keeps the session busy with nothing queued; a queued prompt comes within 0.5 s. */
 const FREE_MS = 5_000
+/** A terminal says idle before it takes what was typed during a compaction (measured: 70 ms before), and nothing else tells of that text. */
+const TYPED_FIRST_MS = 500
 
 /** @type {import('claude-code').Register} */
 export const register = (on, options = {}) => {
@@ -31,7 +33,7 @@ export const register = (on, options = {}) => {
   /** Set by session.start; /clear, /resume and /branch raise none. */
   let isInteractive = false
   let isOrca = false
-  /** Busy while a prompt waits in the queue, also when a compaction has just ended. */
+  /** In an Orca chat never while a prompt waits in the queue. */
   let isIdle = true
   let toolName = ''
   /** @type {{ controller: ReturnType<typeof createController>, dataDir: string } | undefined} */
@@ -78,8 +80,7 @@ export const register = (on, options = {}) => {
       },
       whenFree: () => new Promise((resolve) => {
         c.onFree = resolve
-        if (isIdle) free(c)
-        else if (c.turnId === undefined) awaitFree(c)
+        if (c.turnId === undefined) awaitFree(c)
       }),
     })
     return Object.assign(c, { claude, session, control })
@@ -95,7 +96,9 @@ export const register = (on, options = {}) => {
   /** @param {Waiter} c */
   function awaitFree(c) {
     c.freeTimer?.cancel()
-    c.freeTimer = c.onFree && newest.clock.after(FREE_MS, () => free(c))
+    if (!c.onFree) return
+    if (isIdle && isOrca) free(c)
+    else c.freeTimer = newest.clock.after(isIdle ? TYPED_FIRST_MS : FREE_MS, () => free(c))
   }
 
   /** The open conversation, or a new one after /clear, /resume or /branch. Undefined where there is no home directory. @param {ReturnType<typeof engineOf>} from */
@@ -234,7 +237,7 @@ export const register = (on, options = {}) => {
 
   on('session.state', async (_$, e, next) => {
     isIdle = e.status === 'idle'
-    if (isIdle && current) free(current)
+    if (current && (isIdle || current.turnId === undefined)) awaitFree(current)
     return next(e)
   })
 

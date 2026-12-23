@@ -102,7 +102,7 @@ P 是一次压缩刚做完时的上下文大小。每条线都是在它之上的
 | --- | --- |
 | 压缩 | 终端里用 `$.session.compact`。Orca 聊天以 headless 方式运行会话，用 `/compact` 命令 |
 | Orca 聊天里的回执 | adapter 自己的 `session.compact` hook 看到的结果或错误；没有就看是否多了一条摘要消息；再没有就看上下文是否小了 25k token 以上；都没有就记为 `unconfirmed` |
-| 续接 | `session.state` 变为 `idle`，也就是宿主队列空了，才提交续接。用户的提示词先到就由它取代续接，邮件则先回复。后台 agent 也会让会话保持 busy，所以 5 秒内没有任何一轮在运行也算空闲 |
+| 续接 | 在 Orca 聊天里，`session.state` 变为 `idle`，也就是宿主队列空了，才提交续接。终端会先变为 idle，稍后才取用压缩期间打的字，所以在终端里要保持 idle 0.5 秒。用户的提示词先到就由它取代续接，邮件则先回复。后台 agent 也会让会话保持 busy，所以 5 秒内没有任何一轮在运行也算空闲 |
 | Orca 聊天压缩后的大小 | 文字和 `done` 里都不写：宿主不告诉插件，`$.session.usage()` 在下一个请求之前仍是旧值 |
 | 用户停止 | 我们的压缩进行中，收到 `source: 'user'` 的 `session.stop`。不靠错误文字判断 |
 | 谁开的这一轮 | 看提示词的来源。发进运行中一轮的提示词按文字记住，因为它之后可能自己开一轮 |
@@ -152,6 +152,7 @@ LIVE_EVENTS=1 node tests/live/claude.js quiet   # 只跑一组，并显示宿主
 | 停止是什么样？ | 先来 `session.stop`，带 `source: 'user'` 和 `via: 'terminal'` 或 `'client'`，然后压缩抛出 `API Error: Request was aborted.`，`$.session.compact` 以 `Compaction canceled.` 拒绝 | 以 `session.stop` 为准 |
 | 发进运行中一轮的文字会怎样？ | 终端：`prompt.submit` 立刻到来，带 `turnId`；这一轮没有用上它，它就开下一轮。Orca 聊天：`prompt.submit` 在这一轮结束后才来 | 两种情况都由用户接手，不发续接 |
 | `/compact` 运行时发到 Orca 聊天的消息会怎样？ | `prompt.submit` 在 `$.command.run` 返回后 0.1 到 0.3 秒才来。之前没有事件报告它，但 `session.state` 一直是 `busy`；没有消息时 0.1 秒内变为 `idle`。插件在这中间提交的提示词排在这条消息之后，而且该插件看不到自己的 `prompt.submit`（真实模型） | 续接等到 `idle` |
+| `$.session.compact` 运行时在终端打的字呢？ | 压缩结束时 `session.state` 变为 `idle`，`prompt.submit` 在 70 到 160 毫秒后才来。没有队列记录，也没有能列出队列的调用 | 在终端里续接再等 0.5 秒 |
 | `turn.start` 的文字是什么？ | 和 `prompt.submit` 里的一样。插件的提示词前面有 `The compact-wise plugin sent a message: `。斜杠命令在 `prompt.submit` 里是原样，在这里和消息列表里带 `<command-name>` 标签 | 把命令还原成打字的样子后，可以按相等来匹配 |
 | 压缩后 `$.session.messages()` 列出什么？ | 旧消息还在，多出一条以 `This session is being continued` 开头的。Orca 聊天还会加上 `/compact` 那行和它的输出 | 消息变少不能当回执，多一条摘要才能 |
 | 第一个请求的 `messageCount` 是多少？ | headless 会话 11，终端 12：附件和提醒也算在内 | 不用它判断新对话 |
