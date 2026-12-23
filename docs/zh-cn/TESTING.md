@@ -1,10 +1,10 @@
 # 测试情况
 
-这一页说的是 1.0.0-rc.2。
+这一页说的是 1.0.0。
 
-真实宿主里的检查在 Windows 11 上跑，版本是 Claude Code 2.1.357、dsh 0.3.0-rc.4 和 Pi 1.10.0，只在 Windows 上跑过。单元测试和契约测试在 Linux 和 macOS 上也跑。
+真实宿主里的检查在 Windows 11 上跑，版本是 Claude Code 2.1.357（1.0.0 本身用的是 2.1.356）、dsh 0.3.0-rc.4 和 Pi 1.10.0，只在 Windows 上跑过。单元测试和契约测试在 Linux 和 macOS 上也跑。
 
-真实宿主里的检查大多用脚本模型。用真实模型的次数很少，都很短，而且多半是小模型：Claude Code 上是 Claude Haiku 5.5，dsh 和 Pi 上是 DeepSeek V4.1 Flash。
+真实宿主里的检查大多用脚本模型。用真实模型的次数很少，都很短，而且多半是小模型：Claude Code 上是 Claude Haiku 5.5，dsh 和 Pi 上是 DeepSeek V4.1 Flash。这些运行用的都是候选版或更早的版本，当时插件还叫 evercontext；1.0.0 在真实宿主里只用脚本模型跑过。
 
 ## 用真实模型跑过的
 
@@ -19,6 +19,7 @@
 
 ## 没有验证过的
 
+- 1.0.0 在任何一家宿主上用真实模型运行。
 - dsh 和 Pi 上用真实模型、按默认阈值私下提问。
 - 任何一家在约 90k token 以上的上下文里用真实模型跑 `compact_now`。
 - Claude Code 在终端里，以及在 Orca 启动的聊天里，除了各一次小模型短测之外的情况。
