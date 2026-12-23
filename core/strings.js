@@ -86,6 +86,8 @@ const en = {
   failedNote: (reason) => `[evercontext] The queued compact_now could not run (${reason}) and was dropped. To still compact, call it again with the latest state.`,
   /** @param {string | undefined} file */
   compactedNote: (file) => `[evercontext] The context was compacted since the last message.${file ? ` Last handoff: ${file}.` : ''}`,
+  /** For a prompt typed while it ran. @param {string | undefined} file */
+  compactingNote: (file) => `[evercontext] A compaction was running when this message was sent. If it succeeded, the conversation above is now a summary; if not, it is unchanged.${file ? ` Last handoff: ${file}.` : ''}`,
   ownNotes: 'Your notes from just before it, verbatim:',
   stale: '[evercontext] The queued compact_now expired (several tool calls followed, so the handoff no longer reflects the current state) and was dropped. To still compact, call compact_now again with the latest state.',
   /** @param {number} pct */
@@ -213,6 +215,7 @@ const zh = {
   interjected: '交接单写好之后用户又发过消息。两者不一致时，以用户的消息为准。',
   failedNote: (reason) => `[evercontext] 排队的 compact_now 未能执行（${reason}），已丢弃。若仍要压缩，请用最新状态重新调用。`,
   compactedNote: (file) => `[evercontext] 上一条消息之后压缩过上下文。${file ? `上一份交接单：${file}。` : ''}`,
+  compactingNote: (file) => `[evercontext] 发这条消息时正在压缩上下文。成功的话，上面的对话已经换成摘要；没成功的话，对话原样不变。${file ? `上一份交接单：${file}。` : ''}`,
   ownNotes: '你在压缩前写给自己的备忘，原文：',
   stale: '[evercontext] 排队的 compact_now 已过期（之后又调用了多个工具，交接单不再反映当前状态），已丢弃。若仍要压缩，请用最新状态重新调用 compact_now。',
   steer: (pct) => `[evercontext] 上下文 ${pct}%。当前这处编辑或这条命令一完成，就调用 compact_now，再开始下一步；压完会自动按 next_step 接着做。时机由你判断：如果这一步要用到摘要会丢的细节（调试循环、和刚量出的数值对照），先把它做完。没答的问题、在跑的后台任务、没发的草稿都不是等待的理由：逐字写进 pending。只有改动做到一半，或任务再有几次调用就结束时，才继续。`,

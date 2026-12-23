@@ -4,6 +4,7 @@
 
 - Docs: installing from a local clone, pnpm for dsh, the data directory that Claude Code configurations share, and a fuller backup and two-scope removal in the migration guide.
 - Claude Code in an Orca chat: a message you send while a compaction runs now takes over, as on the other hosts. Before, the automatic continuation still ran after it.
+- A message typed while a compaction runs is no longer told that the context was compacted before that is known. It is told that a compaction was running.
 - When the host does not tell the size after a compaction (Claude Code in an Orca chat, Pi), the texts name only the size before, instead of `22% -> ?`.
 
 ## 1.0.0-rc.2

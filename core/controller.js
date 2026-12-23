@@ -90,6 +90,8 @@ export function createController(host, { config, invalid }) {
       stopCompact: undefined,
       /** @type {{ before?: number, after?: number } | undefined} reported while ours ran: ours, or the host's that made ours fail */
       reported: undefined,
+      /** @type {'untold' | 'told' | undefined} whether a prompt typed while ours runs heard of it; undefined: its note tells */
+      meanwhile: undefined,
       /** Turns ended. */
       turns: 0,
 
@@ -274,7 +276,7 @@ export function createController(host, { config, invalid }) {
       }
     }
 
-    const compactedNote = () => [t.compactedNote(s.lastHandoff?.file), historyHint()].filter(Boolean).join(' ')
+    const compactedNote = (text = t.compactedNote) => [text(s.lastHandoff?.file), historyHint()].filter(Boolean).join(' ')
 
     // ---- one compaction ----
 
@@ -294,10 +296,9 @@ export function createController(host, { config, invalid }) {
         }
       })
       const cancelTimeout = host.after(COMPACT_TIMEOUT_MS, () => s.stopCompact?.('no answer'))
-      const owed = s.owesCompactedNote
-      // Set first: a prompt typed meanwhile is read right after the compaction. A `note` says it itself.
-      s.owesCompactedNote = request.note === undefined
-      Object.assign(s, { isCompacting: true, hasWorked: false, reported: undefined })
+      // A `note` says it itself, and only when the compaction worked.
+      const meanwhile = request.note === undefined ? 'untold' : undefined
+      Object.assign(s, { isCompacting: true, hasWorked: false, reported: undefined, meanwhile })
       showState()
       const ran = (async () => session.compact({ ...request, signal: stopper.signal }))()
         .catch((error) => /** @type {CompactResult} */ ({ ok: false, retry: true, aborted: false, reason: reasonOf(error) }))
@@ -305,9 +306,11 @@ export function createController(host, { config, invalid }) {
       cancelTimeout()
       Object.assign(s, { isCompacting: false, stopCompact: undefined })
       if (!result.ok) {
-        s.owesCompactedNote = owed && (s.owesCompactedNote || request.note !== undefined)
         if (s.reported) noteHostCompaction(s.reported)
-      } else noteCompacted(result.after, true, result.unconfirmed && before !== undefined ? before - MIN_GAIN : undefined)
+      } else {
+        s.owesCompactedNote = s.meanwhile === 'untold'
+        noteCompacted(result.after, true, result.unconfirmed && before !== undefined ? before - MIN_GAIN : undefined)
+      }
       return { ...result, durationMs: host.now() - started }
     }
 
@@ -593,8 +596,12 @@ export function createController(host, { config, invalid }) {
         cancelQuiet()
         personActs()
         const lines = takeLines()
-        if (s.owesCompactedNote) lines.push(compactedNote())
+        // Read right after the compaction that is running, whose end nobody knows yet.
+        const isUnsure = s.isCompacting && s.meanwhile === 'untold'
+        if (s.owesCompactedNote || (isUnsure && s.reported)) lines.push(compactedNote())
+        else if (isUnsure) lines.push(compactedNote(t.compactingNote))
         s.owesCompactedNote = false
+        if (isUnsure) s.meanwhile = 'told'
         // A guess stops at the first message that contradicts it.
         const typed = textLanguage(text)
         if (s.language.source === 'detected' && typed && typed !== s.detected) s.language = resolveRules(s.given, lang, undefined)

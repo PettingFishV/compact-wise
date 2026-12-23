@@ -445,16 +445,29 @@ test('compact_now: a session that cannot say where its history or head is still 
   assert.match(other.submitted[0] ?? '', /did not run/)
 })
 
-test('compact_now: a prompt typed while it compacts says so, once', async () => {
+test('compact_now: a prompt typed while it compacts says that one was running, once', async () => {
   const h = fakeHost()
   const s = h.open()
   const done = deferred()
   s.world.results = [done.promise]
   await s.queue()
   await h.pass(1_500)
-  assert.match(s.control.personPrompt('hi')[0] ?? '', /compacted since the last message.*handoff/)
+  assert.match(s.control.personPrompt('hi')[0] ?? '', /compaction was running.*handoff/)
   done.resolve({ ok: true, after: 40_000 })
   await settle()
   assert.deepEqual(s.submitted, [])
-  assert.ok(!s.control.personPrompt('hi').some((line) => /compacted since/.test(line)))
+  assert.ok(!s.control.personPrompt('hi').some((line) => /compact/.test(line)))
+})
+
+test('compact_now: a prompt typed while it fails is not told that it ran, and the next one hears of the failure', async () => {
+  const h = fakeHost()
+  const s = h.open()
+  const done = deferred()
+  s.world.results = [done.promise]
+  await s.queue()
+  await h.pass(1_500)
+  assert.ok(!s.control.personPrompt('hi').some((line) => /was compacted/.test(line)))
+  done.resolve(FINAL)
+  await settle()
+  assert.match(s.control.personPrompt('hi')[0] ?? '', /could not run \(nothing to compact\)/)
 })

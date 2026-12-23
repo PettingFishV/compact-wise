@@ -206,22 +206,45 @@ test('quiet: a compaction a person aborts is not retried', async () => {
   assert.equal(s.compacted.length, 1)
 })
 
-test('quiet: the next prompt says so once, and a prompt typed meanwhile does too', async () => {
-  for (const isMeanwhile of [false, true]) {
+test('quiet: the next prompt says so, once', async () => {
+  const h = fakeHost()
+  const s = h.open()
+  await s.turn(SIZE.large)
+  await h.pass(3 * MIN)
+  assert.match(s.control.personPrompt('hi')[0] ?? '', /was compacted since the last message.*HISTORY HINT/)
+  assert.ok(!s.control.personPrompt('hi').some((line) => /compacted since/.test(line)))
+  assert.deepEqual(s.submitted, [])
+})
+
+test('quiet: a prompt typed meanwhile claims no result, and is the only one told', async () => {
+  for (const result of [{ ok: true, after: 40_000 }, FINAL]) {
     const h = fakeHost()
     const s = h.open()
     const done = deferred()
     s.world.results = [done.promise]
     await s.turn(SIZE.large)
     await h.pass(3 * MIN)
-    const early = isMeanwhile ? s.control.personPrompt('hi') : undefined
-    done.resolve({ ok: true, after: 40_000 })
+    const [line = ''] = s.control.personPrompt('hi')
+    assert.match(line, /compaction was running.*If it succeeded.*HISTORY HINT/)
+    assert.doesNotMatch(line, /was compacted/)
+    done.resolve(result)
     await settle()
-    const lines = early ?? s.control.personPrompt('hi')
-    assert.match(lines[0], /compacted since the last message.*HISTORY HINT/)
-    assert.ok(!s.control.personPrompt('hi').some((line) => /compacted since/.test(line)))
-    assert.deepEqual(s.submitted, [])
+    assert.deepEqual(s.control.personPrompt('hi').filter((text) => /compact/.test(text)), [])
   }
+})
+
+test('quiet: a prompt typed after the host reported the compaction hears that it ran', async () => {
+  const h = fakeHost()
+  const s = h.open()
+  const done = deferred()
+  s.world.results = [done.promise]
+  await s.turn(SIZE.large)
+  await h.pass(3 * MIN)
+  s.control.hostCompacted({ after: 40_000 })
+  assert.match(s.control.personPrompt('hi')[0] ?? '', /was compacted since the last message/)
+  done.resolve({ ok: true, after: 40_000 })
+  await settle()
+  assert.ok(!s.control.personPrompt('hi').some((line) => /compacted since/.test(line)))
 })
 
 test('quiet: a summarizer without instructions gets the notes as a note for the next turn', async () => {
@@ -306,4 +329,17 @@ test('quiet: a failed compaction does not take the note an earlier one owes', as
   s.world.results = [FINAL]
   await s.control.command('now')
   assert.match(s.control.personPrompt('hi')[0] ?? '', /compacted since/)
+})
+
+test('quiet: where the notes tell of the compaction, a prompt typed meanwhile gets no line', async () => {
+  const h = fakeHost({ caps: { instructions: false } })
+  const s = h.open()
+  const done = deferred()
+  s.world.results = [done.promise]
+  await s.turn(SIZE.large)
+  await h.pass(3 * MIN)
+  assert.deepEqual(s.control.personPrompt('hi'), [])
+  done.resolve({ ok: true, after: 40_000 })
+  await settle()
+  assert.ok(!s.control.personPrompt('hi').some((line) => /compact/.test(line)))
 })
