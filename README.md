@@ -197,7 +197,7 @@ jq -c 'select(.result | test("^(judge|quiet|queued|done)"))' ~/.claude/everconte
 
 ## Limits
 
-- It works in the main session only: at a terminal, in Orca chats, in dsh's web app and ACP clients, and in Pi's RPC mode. Subagents and one-shot runs (`claude -p`, `dsh headless`, dsh SDK runs, Pi's print and JSON modes) are left alone.
+- It works in the main session only: at a terminal, in Orca chats, in dsh's web app and ACP clients, and in Pi's RPC mode. Subagents and one-shot runs (`claude -p`, `dsh headless`, dsh SDK runs, Pi's print and JSON modes) are never compacted by it. dsh still lists `compact_now` there, and it declines.
 - The plugin cannot see you typing, so a quiet compaction can start while you write. Your message is answered after it. Pi's RPC mode refuses a message during a compaction, and the client has to send it again.
 - dsh's summarizer takes no instructions. There the handoff and the model's notes are handed back after the compaction, and do not shape the summary.
 - dsh has no footer and no dialog. The `user_requested` flag that the model sets is trusted and logged.

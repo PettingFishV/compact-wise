@@ -197,7 +197,7 @@ jq -c 'select(.result | test("^(judge|quiet|queued|done)"))' ~/.claude/everconte
 
 ## 限制
 
-- 只在主会话里工作：终端、Orca 聊天、dsh 的 web 应用和 ACP 客户端、Pi 的 RPC 模式。子代理和一次性运行（`claude -p`、`dsh headless`、dsh SDK、Pi 的 print 和 JSON 模式）不管。
+- 只在主会话里工作：终端、Orca 聊天、dsh 的 web 应用和 ACP 客户端、Pi 的 RPC 模式。子代理和一次性运行（`claude -p`、`dsh headless`、dsh SDK、Pi 的 print 和 JSON 模式）里不会压缩。dsh 在这些运行里仍会列出 `compact_now`，但调用会被拒绝。
 - 插件看不到你在打字，所以安静压缩可能在你写消息时开始。消息会在压缩后得到回答。Pi 的 RPC 模式在压缩期间拒收消息，客户端要重发。
 - dsh 的摘要器不接受指令。交接单和模型的备忘在压缩后交还给模型，影响不到摘要怎么写。
 - dsh 没有底栏和对话框。模型填的 `user_requested` 标志会被直接采信，并记入日志。

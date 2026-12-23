@@ -16,7 +16,7 @@ Every row has `ts` (ISO 8601), `host` and `result`. Rows of a session have `sess
 | `done` | the queued compaction ran | `before`, `after`, `durationMs`, `unconfirmed` |
 | `preempted` | another compaction came first | |
 | `failed` | the queued compaction was given up | `reason`, `durationMs` |
-| `aborted` | a person stopped the turn or the compaction | `reason` |
+| `aborted` | a person stopped the turn or the compaction | `reason` when it was the compaction |
 | `stale` | more than 3 other tool calls followed the request | |
 | `closed` | the session closed with a request queued | |
 | `continued`, `resumed` | the work was resumed after a compaction, or after a failed one | |
@@ -24,7 +24,7 @@ Every row has `ts` (ISO 8601), `host` and `result`. Rows of a session have `sess
 | `judge:failed` | no answer | `tokens`, `pct`, `cost`, `reason` |
 | `judge:void` | something happened before the answer | `tokens`, `pct`, `cost` |
 | `quiet`, `quiet:failed` | a compaction without a handoff ran or failed | `trigger` (`quiet`, `command`), `tokens`, `before`, `after`, `durationMs`, `unconfirmed`, `reason` |
-| `host-compact` | the host or a person compacted | `before`, `after` in tokens |
+| `host-compact` | the host or a person compacted | `before`, `after` in tokens, where the host tells them |
 | `p-sample` | the size after a compaction was learned | `tokens`, `p` (the project's new estimate) |
 | `error` | something failed that nothing depended on | `where`, `reason` |
 
