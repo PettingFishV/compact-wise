@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.2
+
+- After a compaction, the model is told not to repeat a next step that another turn, such as one that answered mail, has already done.
+
 ## 1.0.0-rc.1
 
 First release candidate. One package for Claude Code, DeepSeek Harness (dsh) and Pi replaces three separate plugins: claude-code-self-compact, dsh-self-compact and pi-self-compact. To switch, see [MIGRATION](./docs/en/MIGRATION.md).

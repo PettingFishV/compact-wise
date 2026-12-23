@@ -13,7 +13,7 @@ Evercontext 压得更早，时机交给模型来挑：
 
 所以任务有多长，会话就能开多久。压缩终究是写摘要，会丢细节。因此时机由模型判断，交接单存成文件，模型也知道去哪里查压缩前的原文。
 
-> 状态：1.0.0-rc.1，候选版。哪些测过、哪些没测，见[限制](#限制)。它取代 claude-code-self-compact、dsh-self-compact 和 pi-self-compact。这三个插件提供同名工具，请先卸掉：[迁移说明](./docs/zh-cn/MIGRATION.md)。
+> 状态：1.0.0-rc.2，候选版。哪些测过、哪些没测，见[限制](#限制)。它取代 claude-code-self-compact、dsh-self-compact 和 pi-self-compact。这三个插件提供同名工具，请先卸掉：[迁移说明](./docs/zh-cn/MIGRATION.md)。
 
 ## 怎么判断
 

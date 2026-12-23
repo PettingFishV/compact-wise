@@ -13,7 +13,7 @@ Evercontext compacts earlier, and lets the model pick the moment:
 
 So a session can run for as long as the task does. A compaction is still a summary and can lose detail. That is why the timing is left to the model, the handoff is kept as a file, and the model is told where to search the text from before.
 
-> Status: 1.0.0-rc.1, a release candidate. What has been tested, and what has not, is under [Limits](#limits). It replaces claude-code-self-compact, dsh-self-compact and pi-self-compact. Remove those first, because they offer the same tool: [MIGRATION](./docs/en/MIGRATION.md).
+> Status: 1.0.0-rc.2, a release candidate. What has been tested, and what has not, is under [Limits](#limits). It replaces claude-code-self-compact, dsh-self-compact and pi-self-compact. Remove those first, because they offer the same tool: [MIGRATION](./docs/en/MIGRATION.md).
 
 ## How it decides
 
