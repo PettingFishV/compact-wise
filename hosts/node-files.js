@@ -63,8 +63,9 @@ async function locked(path, run) {
       if (codeOf(error) !== 'EEXIST' && !isBlocked(error)) throw error
       if (tries === LOCK_TRIES) throw new Error(`${lock} is held`, { cause: error })
       const made = await stat(lock).then((s) => s.mtimeMs, () => undefined)
-      if (made !== undefined && Date.now() - made > LOCK_STALE_MS) await rmdir(lock).catch(() => undefined)
-      else await delay(LOCK_WAIT_MS)
+      const isStale = made !== undefined && Date.now() - made > LOCK_STALE_MS
+      // On Windows another program can hold the directory for a moment.
+      if (!isStale || !(await rmdir(lock).then(() => true, () => false))) await delay(LOCK_WAIT_MS)
     }
   }
   try {

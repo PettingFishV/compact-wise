@@ -67,7 +67,24 @@ test('the lock of a dead process is taken over; a fresh one is respected', async
   assert.equal(await readFile(path, 'utf8'), 'taken')
 
   await mkdir(`${path}.lock`)
+  // On a busy machine the tries can last until a lock made just now counts as old.
+  const later = new Date(Date.now() + 60_000)
+  await utimes(`${path}.lock`, later, later)
   await assert.rejects(nodeFiles.update(path, () => 'stolen'), /is held/)
+  assert.equal(await readFile(path, 'utf8'), 'taken')
+})
+
+test('a dead lock that cannot be removed yet is waited for', async (t) => {
+  const path = join(await temp(t), 'n.json')
+  const old = new Date(Date.now() - 60_000)
+  await mkdir(`${path}.lock`)
+  await writeFile(join(`${path}.lock`, 'in the way'), '')
+  await utimes(`${path}.lock`, old, old)
+  const taken = nodeFiles.update(path, () => 'taken')
+  await Promise.all([taken, delay(500).then(async () => {
+    await rm(join(`${path}.lock`, 'in the way'))
+    await utimes(`${path}.lock`, old, old)
+  })])
   assert.equal(await readFile(path, 'utf8'), 'taken')
 })
 
