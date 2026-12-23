@@ -1,6 +1,6 @@
 {
   "name": "compact-wise",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Compacts by itself at the right moment and saves tokens: the model picks the moment, and in the middle of a task it writes its own handoff. For Claude Code, DeepSeek Harness and Pi.",
   "author": {
     "name": "w21180239"

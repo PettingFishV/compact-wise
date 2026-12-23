@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+The plugin code is the same as in 1.0.0. That version has a tag but no GitHub release, because one of its tests failed on macOS.
+
+- Tests: the test of a dead lock accepts that the lock is already gone. The lock code was right.
+- Docs: 1.0.0 has now run with a real model on all three hosts, see [TESTING](./docs/en/TESTING.md).
+
 ## 1.0.0
 
 - The plugin is now called CompactWise, and `compact-wise` wherever a name has to be typed: the repository, the package and plugin id, the command, the settings key on dsh and Pi, and the data directory. The Pi recall tool is `compact_wise_recall`. Old names are not read; to switch, see [MIGRATION](./docs/en/MIGRATION.md#from-evercontext-release-candidates). In resumed sessions, lines under the old name are still known as the plugin's own.
