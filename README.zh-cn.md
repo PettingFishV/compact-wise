@@ -4,7 +4,7 @@
 
 # CompactWise
 
-**一个插件，支持 Claude Code、DeepSeek Harness 和 Pi：由模型挑选压缩上下文的时机，任务有多长，会话就能开多久。**
+**在合适的时机自己压缩上下文，节省 token。支持 Claude Code、DeepSeek Harness 和 Pi：时机由模型挑，任务有多长，会话就能开多久。**
 
 [快速开始](#快速开始) · [会看到什么](#会看到什么) · [设置](#设置) · [隐私](#隐私) · [限制](#限制) · [文档](./docs/README.md) · [English](./README.md) | 简体中文
 
@@ -20,7 +20,7 @@
 
 装上 CompactWise，上下文近乎无限：它会一次次压缩，每次都在模型挑的时机。每次压缩终究是写摘要，会丢细节。因此时机由模型判断，任务中途写的交接单存成文件，模型也知道去哪里查压缩前的原文。
 
-> 状态：1.0.0-rc.2，候选版。哪些测过、哪些没测，见[限制](#限制)。它的候选版叫 evercontext，它还取代 claude-code-self-compact、dsh-self-compact 和 pi-self-compact。这些插件提供同名工具，请先卸掉：[迁移说明](./docs/zh-cn/MIGRATION.md)。
+> 状态：1.0.0-rc.2，候选版。哪些测过、哪些没测，见[限制](#限制)。1.0.0 之前它叫 evercontext。它取代 claude-code-self-compact、dsh-self-compact 和 pi-self-compact。这些插件提供同名工具，请先卸掉：[迁移说明](./docs/zh-cn/MIGRATION.md)。
 
 ## 为什么需要它
 

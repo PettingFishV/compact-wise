@@ -3,12 +3,12 @@
   "owner": {
     "name": "w21180239"
   },
-  "description": "CompactWise, the compaction plugin for Claude Code, DeepSeek Harness and Pi.",
+  "description": "CompactWise compacts by itself at the right moment and saves tokens. For Claude Code, DeepSeek Harness and Pi.",
   "plugins": [
     {
       "name": "compact-wise",
       "source": "./",
-      "description": "Lets the model pick the moment to compact a long coding-agent session: a private question when the session goes quiet, a handoff it writes itself in the middle of a task. For Claude Code, DeepSeek Harness and Pi.",
+      "description": "Compacts by itself at the right moment and saves tokens: the model picks the moment, and in the middle of a task it writes its own handoff. For Claude Code, DeepSeek Harness and Pi.",
       "homepage": "https://github.com/w21180239/compact-wise#readme",
       "repository": "https://github.com/w21180239/compact-wise",
       "license": "MIT OR Apache-2.0",

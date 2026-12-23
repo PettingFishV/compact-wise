@@ -4,7 +4,7 @@
 
 # CompactWise
 
-**A plugin for Claude Code, DeepSeek Harness and Pi that lets the model pick the moment to compact its context, so a session can run for as long as the task does.**
+**Compacts by itself at the right moment, and saves tokens. A plugin for Claude Code, DeepSeek Harness and Pi: the model picks the moment, so a session can run for as long as the task does.**
 
 [Quick start](#quick-start) · [What you see](#what-you-see) · [Settings](#settings) · [Privacy](#privacy) · [Limits](#limits) · [Docs](./docs/README.md) · English | [简体中文](./README.zh-cn.md)
 
@@ -20,7 +20,7 @@
 
 With CompactWise the context is effectively unlimited: it is compacted again and again, at points the model chooses. Each compaction is still a summary and can lose detail. That is why the model judges the timing, the handoff it writes in the middle of a task is kept as a file, and the model is told where to search the text from before.
 
-> Status: 1.0.0-rc.2, a release candidate. What has been tested, and what has not, is under [Limits](#limits). Its release candidates were called evercontext, and it replaces claude-code-self-compact, dsh-self-compact and pi-self-compact. Remove those first, because they offer the same tool: [MIGRATION](./docs/en/MIGRATION.md).
+> Status: 1.0.0-rc.2, a release candidate. What has been tested, and what has not, is under [Limits](#limits). It was called evercontext before 1.0.0, and it replaces claude-code-self-compact, dsh-self-compact and pi-self-compact. Remove those first, because they offer the same tool: [MIGRATION](./docs/en/MIGRATION.md).
 
 ## Why
 

@@ -1,6 +1,6 @@
 # CompactWise: instructions for coding agents
 
-CompactWise is one plugin for Claude Code, DeepSeek Harness (dsh) and Pi. It lets the model pick the moment to compact. Plain JavaScript with JSDoc types, no build step, no runtime dependencies. User docs: [README.md](./README.md). Internals and measured host behaviour: [docs/en/DESIGN.md](./docs/en/DESIGN.md).
+CompactWise is one plugin for Claude Code, DeepSeek Harness (dsh) and Pi. It compacts by itself at the right moment, which the model picks, and saves tokens. Plain JavaScript with JSDoc types, no build step, no runtime dependencies. User docs: [README.md](./README.md). Internals and measured host behaviour: [docs/en/DESIGN.md](./docs/en/DESIGN.md).
 
 ## Layout
 
