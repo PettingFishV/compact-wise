@@ -83,7 +83,8 @@ test('a dead lock that cannot be removed yet is waited for', async (t) => {
   const taken = nodeFiles.update(path, () => 'taken')
   await Promise.all([taken, delay(500).then(async () => {
     await rm(join(`${path}.lock`, 'in the way'))
-    await utimes(`${path}.lock`, old, old)
+    // The update may already have removed the lock.
+    await utimes(`${path}.lock`, old, old).catch((error) => { if (error.code !== 'ENOENT') throw error })
   })])
   assert.equal(await readFile(path, 'utf8'), 'taken')
 })
