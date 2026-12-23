@@ -80,8 +80,9 @@ export function claudeFiles(engine) {
     append: (path, line, rotateAt) => update(path, async (old = '') => {
       if (bytesOf(old) <= rotateAt) return `${old}${line}\n`
       // Copied, not moved: when two sessions rotate at once, the condition stops the second.
-      await write(path.replace(/(\.\w+)$/, '.1$1'), old)
-      return `${line}\n`
+      const isMoved = await write(path.replace(/(\.\w+)$/, '.1$1'), old).then(() => true, () => false)
+      // The line matters more than the size.
+      return isMoved ? `${line}\n` : `${old}${line}\n`
     }),
   }
 }

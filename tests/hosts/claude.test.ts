@@ -78,6 +78,15 @@ test('the size of the log is counted in bytes, as on the other hosts', async ($,
   expect(await results()).toEqual(['loaded'])
 })
 
+test('a full log that cannot be moved still gets the line', async ($, on) => {
+  const { files, hooks, put, start } = claudeEngine($, on)
+  put(LOG, `${'x'.repeat(2_100_000)}\n`)
+  hooks.beforeRename = (path) => (path.endsWith('log.1.jsonl') ? 'EPERM: operation not permitted, rename' : undefined)
+  await start()
+  expect(files.get(LOG)?.text).toContain('x\n{"ts"')
+  expect(files.get(`${DATA}/log.1.jsonl`)).toBeUndefined()
+})
+
 test('a write waits for a reader that has the file open', async ($, on) => {
   const engine = await begin($, on)
   const { files, hooks, talk } = engine
