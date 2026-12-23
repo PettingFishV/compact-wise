@@ -2,8 +2,9 @@
 
 export interface Files {
   read(path: string): Promise<string | undefined>
+  /** Replaces the file in one step: a reader sees the old text or the new, never part of it. */
   write(path: string, text: string): Promise<void>
-  /** Read, change, write without losing a concurrent writer's change. */
+  /** Read, change, write without losing a concurrent writer's change. On Claude Code a reader can see part of it. */
   update(path: string, change: (old: string | undefined) => string): Promise<void>
   /** Appends `line` and a newline, creating the file and its directories. */
   append(path: string, line: string): Promise<void>
@@ -39,7 +40,7 @@ export interface Session {
   userTexts(): Promise<{ first?: string; recent: string[] }>
   /** undefined when the host keeps it verbatim. */
   lastAnswer(): Promise<string | undefined>
-  /** Private question on the cached prefix; undefined when there is no answer. */
+  /** Private question on the cached prefix; undefined when there is no answer, whose cost is then unknown. */
   ask(question: string, signal: AbortSignal): Promise<{ text: string; usage?: AskUsage } | undefined>
   compact(req: CompactRequest): Promise<CompactResult>
   /** Starts a turn. */
