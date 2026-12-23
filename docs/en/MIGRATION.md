@@ -1,6 +1,6 @@
 # Migration
 
-From claude-code-self-compact, dsh-self-compact or pi-self-compact to CompactWise.
+From claude-code-self-compact, dsh-self-compact or pi-self-compact to CompactWise. If you ran a release candidate, when the plugin was called evercontext, go to [From evercontext](#from-evercontext-release-candidates).
 
 Remove the old plugin before you install the new one. With both, the model sees two `compact_now` tools and two timers run. There is no compatibility code: old names and old settings keys are not read. To install from a local clone instead of GitHub, use the commands in the [README](../../README.md#from-a-local-clone).
 
@@ -132,3 +132,42 @@ Close all sessions, uninstall CompactWise as the [README](../../README.md#uninst
 | Pi | `pi list` shows the restored source. If it is a local path, you are done. Otherwise run `pi install <that source>`. Another source would add a second copy, and Pi would not start |
 
 The old data directory was not touched, so the old plugin goes on where it stopped.
+
+## From evercontext (release candidates)
+
+CompactWise 1.0.0 is the plugin that was called evercontext up to 1.0.0-rc.2. The settings and the file formats are the same; the names are new, and the old ones are not read. Remove evercontext first: neither plugin checks for the other, so with both installed two timers run and both offer `compact_now`.
+
+1. Close all sessions of the host, and copy the files under [Before you start](#before-you-start).
+2. Uninstall the old plugin:
+
+| Host | Command |
+| --- | --- |
+| Claude Code | `claude plugin uninstall evercontext@evercontext`, then `claude plugin marketplace remove evercontext` |
+| dsh | `dsh plugin --profile <name> remove evercontext`, for each profile |
+| Pi | `pi remove <source>`, with the source that `pi list` shows |
+
+3. Copy the learned sizes and the handoff files. Run only the lines for the hosts you have. A file that does not exist yet is reported and the rest is copied:
+
+```sh
+mkdir -p ~/.claude/compact-wise && cp -r ~/.claude/evercontext/profile.json ~/.claude/evercontext/handoff ~/.claude/compact-wise/
+mkdir -p ~/.dsh/compact-wise && cp -r ~/.dsh/evercontext/profile.json ~/.dsh/evercontext/handoff ~/.dsh/compact-wise/
+mkdir -p ~/.pi/agent/compact-wise && cp -r ~/.pi/agent/evercontext/profile.json ~/.pi/agent/evercontext/handoff ~/.pi/agent/compact-wise/
+```
+In PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force ~/.claude/compact-wise, ~/.dsh/compact-wise, ~/.pi/agent/compact-wise | Out-Null
+Copy-Item -Recurse ~/.claude/evercontext/profile.json, ~/.claude/evercontext/handoff ~/.claude/compact-wise/
+Copy-Item -Recurse ~/.dsh/evercontext/profile.json, ~/.dsh/evercontext/handoff ~/.dsh/compact-wise/
+Copy-Item -Recurse ~/.pi/agent/evercontext/profile.json, ~/.pi/agent/evercontext/handoff ~/.pi/agent/compact-wise/
+```
+4. Install CompactWise with the commands for your host above.
+5. Carry the settings over. The keys and values stay as they are:
+
+| Host | Settings |
+| --- | --- |
+| Claude Code | Uninstalling deletes them. Take them from your copy of `settings.json`, under `pluginConfigs`, and set them with `claude plugin configure compact-wise@compact-wise --values-stdin` |
+| dsh | In `cordis.patch.yml`, change `id: evercontext` to `id: compact-wise` |
+| Pi | In `settings.json`, rename the key `evercontext` to `compact-wise` |
+
+The command is now `/compact-wise`, the Claude Code tool `mcp__compact-wise__compact_now` and the Pi recall tool `compact_wise_recall`. Leave the old data directory in place while you still resume sessions from before: they name handoff files in it. Then go through the [Check](#check).

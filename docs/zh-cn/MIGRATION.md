@@ -1,6 +1,6 @@
 # 迁移
 
-从 claude-code-self-compact、dsh-self-compact 或 pi-self-compact 换到 CompactWise。
+从 claude-code-self-compact、dsh-self-compact 或 pi-self-compact 换到 CompactWise。如果装的是候选版，那时插件叫 evercontext，请直接看[从 evercontext（候选版）换过来](#从-evercontext候选版换过来)。
 
 先卸旧的，再装新的。两个都在时，模型会看到两个 `compact_now`，也会有两套计时器。没有兼容代码：旧名字和旧设置键都不会读。不从 GitHub 而从本地克隆安装时，命令见 [README](../../README.zh-cn.md#从本地克隆安装)。
 
@@ -132,3 +132,42 @@ pi install git:github.com/w21180239/compact-wise
 | Pi | `pi list` 会显示恢复后的来源。如果是本地路径，到这里就完成了；否则运行 `pi install <该来源>`。换成别的来源会装上第二份，Pi 会启动失败 |
 
 旧数据目录没有动过，旧插件会从停下的地方继续。
+
+## 从 evercontext（候选版）换过来
+
+CompactWise 1.0.0 就是原来的 evercontext，到 1.0.0-rc.2 为止都用那个名字。设置和文件格式都没变，换的是名字，旧名字不会读。先卸掉 evercontext：两个插件都不检查对方，同时装着会有两套计时器，也都会提供 `compact_now`。
+
+1. 关掉这家宿主的所有会话，并按[开始之前](#开始之前)复制文件。
+2. 卸载旧插件：
+
+| 宿主 | 命令 |
+| --- | --- |
+| Claude Code | `claude plugin uninstall evercontext@evercontext`，再 `claude plugin marketplace remove evercontext` |
+| dsh | `dsh plugin --profile <name> remove evercontext`，每个 profile 都做 |
+| Pi | `pi remove <来源>`，来源见 `pi list` |
+
+3. 复制学到的大小和交接单。只运行你装了的宿主那几行。还不存在的文件会报错，其余照常复制：
+
+```sh
+mkdir -p ~/.claude/compact-wise && cp -r ~/.claude/evercontext/profile.json ~/.claude/evercontext/handoff ~/.claude/compact-wise/
+mkdir -p ~/.dsh/compact-wise && cp -r ~/.dsh/evercontext/profile.json ~/.dsh/evercontext/handoff ~/.dsh/compact-wise/
+mkdir -p ~/.pi/agent/compact-wise && cp -r ~/.pi/agent/evercontext/profile.json ~/.pi/agent/evercontext/handoff ~/.pi/agent/compact-wise/
+```
+PowerShell：
+
+```powershell
+New-Item -ItemType Directory -Force ~/.claude/compact-wise, ~/.dsh/compact-wise, ~/.pi/agent/compact-wise | Out-Null
+Copy-Item -Recurse ~/.claude/evercontext/profile.json, ~/.claude/evercontext/handoff ~/.claude/compact-wise/
+Copy-Item -Recurse ~/.dsh/evercontext/profile.json, ~/.dsh/evercontext/handoff ~/.dsh/compact-wise/
+Copy-Item -Recurse ~/.pi/agent/evercontext/profile.json, ~/.pi/agent/evercontext/handoff ~/.pi/agent/compact-wise/
+```
+4. 按上面对应宿主的命令安装 CompactWise。
+5. 把设置搬过来，键和值都不变：
+
+| 宿主 | 设置 |
+| --- | --- |
+| Claude Code | 卸载会删掉设置。到之前复制的 `settings.json` 里，从 `pluginConfigs` 找到原来的值，用 `claude plugin configure compact-wise@compact-wise --values-stdin` 重新设 |
+| dsh | 把 `cordis.patch.yml` 里的 `id: evercontext` 改成 `id: compact-wise` |
+| Pi | 把 `settings.json` 里的键 `evercontext` 改名为 `compact-wise` |
+
+命令现在是 `/compact-wise`，Claude Code 的工具是 `mcp__compact-wise__compact_now`，Pi 的回查工具是 `compact_wise_recall`。还要恢复以前的会话时，先留着旧数据目录，那些会话里写着其中的交接单路径。最后按[检查](#检查)核对一遍。

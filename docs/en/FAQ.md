@@ -78,7 +78,7 @@ No. They move with the price of a cache read and stay below a price jump. [LINES
 
 ## Moving from the earlier plugins
 
-### I use claude-code-self-compact, dsh-self-compact or pi-self-compact. What do I do?
+### I use evercontext, claude-code-self-compact, dsh-self-compact or pi-self-compact. What do I do?
 
 Remove the old plugin first. With both installed the model sees two `compact_now` tools, and two timers run. Old names and settings keys are not read, so set your settings again under the new names. The steps for each host, and the way back, are in [MIGRATION](./MIGRATION.md).
 

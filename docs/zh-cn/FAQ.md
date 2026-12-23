@@ -78,7 +78,7 @@ jq -c 'select(.result | startswith("judge")) | {result, tokens, cost, reason}' ~
 
 ## 从旧插件迁移
 
-### 我在用 claude-code-self-compact、dsh-self-compact 或 pi-self-compact，怎么换？
+### 我在用 evercontext、claude-code-self-compact、dsh-self-compact 或 pi-self-compact，怎么换？
 
 先卸掉旧插件。两个都装着，模型会看到两个 `compact_now`，还有两个计时器在跑。旧的名字和设置键不会被读取，要用新的名字重新设置。各宿主的步骤和退回的办法见[迁移说明](./MIGRATION.md)。
 
