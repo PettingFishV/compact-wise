@@ -74,7 +74,7 @@ test('continuation: decisions and artifacts only when the summarizer saw no inst
   const o = { lang: undefined, before: 62, file: '/d/h.md' }
   const text = continuationText(h, { ...o, full: true })
   assert.deepEqual([text.split('D1').length - 1, text.split('A1').length - 1], [12, 16])
-  inOrder(text, ['62% -> ?', '(1 more', '(2 more'])
+  inOrder(text, ['compacted (from 62%)', '(1 more', '(2 more'])
   assert.doesNotMatch(continuationText(h, { ...o, full: false }), /D1|A1/)
 })
 

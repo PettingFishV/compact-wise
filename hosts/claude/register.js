@@ -15,6 +15,8 @@ const COMMAND = 'evercontext'
 const COMMAND_SETTLE_MS = 1_000
 /** Prompts typed into a running turn that may still open one of their own. */
 const QUEUED_MAX = 10
+/** A background agent keeps the session busy with nothing queued; a queued prompt comes within 0.5 s. */
+const FREE_MS = 5_000
 
 /** @type {import('claude-code').Register} */
 export const register = (on, options = {}) => {
@@ -29,6 +31,8 @@ export const register = (on, options = {}) => {
   /** Set by session.start; /clear, /resume and /branch raise none. */
   let isInteractive = false
   let isOrca = false
+  /** Busy while a prompt waits in the queue, also when a compaction has just ended. */
+  let isIdle = true
   let toolName = ''
   /** @type {{ controller: ReturnType<typeof createController>, dataDir: string } | undefined} */
   let core
@@ -47,6 +51,10 @@ export const register = (on, options = {}) => {
       queued: [],
       /** Compactions running, whoever asked. */
       compacting: 0,
+      /** @type {(() => void) | undefined} */
+      onFree: undefined,
+      /** @type {import('claude-code').Timer | undefined} */
+      freeTimer: undefined,
       // Stop hook release: a Stop we forced, and whether the turn it ended failed to compact.
       isWaiting: false,
       isForcing: false,
@@ -68,8 +76,26 @@ export const register = (on, options = {}) => {
         if (!result.ok && c.wasForced) c.hasForceFailed = true
         return result
       },
+      whenFree: () => new Promise((resolve) => {
+        c.onFree = resolve
+        if (isIdle) free(c)
+        else if (c.turnId === undefined) awaitFree(c)
+      }),
     })
     return Object.assign(c, { claude, session, control })
+  }
+
+  /** @typedef {{ onFree: (() => void) | undefined, freeTimer: import('claude-code').Timer | undefined }} Waiter */
+  /** @param {Waiter} c */
+  function free(c) {
+    c.freeTimer?.cancel()
+    c.onFree?.()
+    Object.assign(c, { onFree: undefined, freeTimer: undefined })
+  }
+  /** @param {Waiter} c */
+  function awaitFree(c) {
+    c.freeTimer?.cancel()
+    c.freeTimer = c.onFree && newest.clock.after(FREE_MS, () => free(c))
   }
 
   /** The open conversation, or a new one after /clear, /resume or /branch. Undefined where there is no home directory. @param {ReturnType<typeof engineOf>} from */
@@ -156,6 +182,7 @@ export const register = (on, options = {}) => {
     const waited = c.queued.findIndex(({ text }) => text === sent)
     c.control.turnStart((waited < 0 ? c.opener : c.queued[waited].by) ?? 'other')
     c.queued = c.queued.slice(waited + 1)
+    c.freeTimer?.cancel()
     Object.assign(c, { turnId: e.turnId, opener: undefined })
     return next(e)
   })
@@ -179,6 +206,7 @@ export const register = (on, options = {}) => {
     c.isForcing = false
     if (!c.wasForced) c.hasForceFailed = false
     c.control.turnEnd({ aborted: e.isAborted })
+    awaitFree(c)
     return next(e)
   })
 
@@ -202,6 +230,12 @@ export const register = (on, options = {}) => {
     if (result.deny !== undefined || !(result.text || typeof result.result === 'string')) return result
     const lines = c.control.lines()
     return lines.length === 0 ? result : { ...result, context: [...(result.context ?? []), ...lines] }
+  })
+
+  on('session.state', async (_$, e, next) => {
+    isIdle = e.status === 'idle'
+    if (isIdle && current) free(current)
+    return next(e)
   })
 
   // Comes before the compaction it stops fails.

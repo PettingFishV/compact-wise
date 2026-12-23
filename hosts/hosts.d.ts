@@ -64,6 +64,7 @@ declare module 'claude-code' {
   type Events = {
     'session.start': [{ isInteractive: boolean }, unknown]
     'session.end': [{ reason: string }, unknown]
+    'session.state': [{ status: 'busy' | 'waiting' | 'idle' }, unknown]
     'session.stop': [{ source: string }, unknown]
     'session.compact': [SessionCompactInput, SessionCompactResult]
     'prompt.submit': [{ text: string; origin: { kind: string }; turnId?: string; command?: { name: string }; context?: readonly string[] }, unknown]

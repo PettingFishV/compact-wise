@@ -286,6 +286,86 @@ test('an Orca compaction without a receipt is logged as unconfirmed, and the tas
   expect(await log()).toContain('unconfirmed')
 })
 
+// The host raises a prompt sent during /compact only after it, and is busy until its queue is empty
+
+/** A compaction of an Orca chat that ended while the host is still busy. */
+async function compactedBusy($: any, on: any, refusal?: string) {
+  const engine = await begin($, on, ORCA)
+  const { talk } = engine
+  talk.world.refusal = refusal
+  await queue(engine)
+  await talk.end()
+  await talk.state('busy')
+  await talk.wait(3_000)
+  expect(talk.seen.compactions.length).toBe(1)
+  return engine
+}
+
+test('a message sent during the compaction of an Orca chat takes over: no continuation', async ($, on) => {
+  const { talk, results } = await compactedBusy($, on)
+  expect((await talk.prompt('do this instead')).join()).toContain('compacted since the last message')
+  await talk.wait(QUEUE_MS)
+  await talk.end()
+  await talk.state('idle')
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.submitted).toEqual([])
+  expect(await results()).not.toContain('continued')
+})
+
+test('a message sent while the compaction of an Orca chat fails takes over, and tells of the failure', async ($, on) => {
+  const { talk } = await compactedBusy($, on, 'blocked by a hook')
+  expect((await talk.prompt('do this instead')).join()).toContain('could not run (blocked by a hook)')
+  await talk.end()
+  await talk.state('idle')
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.submitted).toEqual([])
+})
+
+test('mail sent during the compaction of an Orca chat is answered first, then the task goes on', async ($, on) => {
+  const { talk } = await compactedBusy($, on)
+  await talk.prompt(MAIL, 'mail')
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.submitted).toEqual([])
+  await talk.end()
+  await talk.state('idle')
+  expect(talk.seen.submitted.length).toBe(1)
+})
+
+test('a message behind mail, both sent during the compaction of an Orca chat, takes over', async ($, on) => {
+  const { talk } = await compactedBusy($, on)
+  await talk.prompt(MAIL, 'mail')
+  await talk.end()
+  await talk.prompt('do this instead')
+  await talk.end()
+  await talk.state('idle')
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.submitted).toEqual([])
+})
+
+test('a task nobody interrupts goes on as soon as the host is idle', async ($, on) => {
+  const { talk } = await compactedBusy($, on)
+  expect(talk.seen.submitted).toEqual([])
+  await talk.state('idle')
+  expect(talk.seen.submitted.length).toBe(1)
+})
+
+test('a background agent that keeps the host busy does not hold the task', async ($, on) => {
+  const { talk } = await compactedBusy($, on)
+  await talk.wait(5_000)
+  expect(talk.seen.submitted.length).toBe(1)
+})
+
+test('an Orca compaction whose size nobody tells names only the size before', async ($, on) => {
+  const engine = await begin($, on, ORCA)
+  const { talk } = engine
+  talk.world.command = 'summary'
+  await queue(engine)
+  await talk.end()
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.submitted[0]).toMatch(/compacted \(from [\d.]+%\)/)
+  expect(talk.seen.toasts.at(-1)).toMatch(/^compacted from [\d.]+%$/)
+})
+
 test('a run nobody answers gets no tool and no compaction', async ($, on) => {
   const engine = await begin($, on, { isInteractive: false })
   const { talk } = engine
