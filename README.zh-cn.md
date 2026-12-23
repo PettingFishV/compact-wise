@@ -20,7 +20,7 @@
 
 装上 CompactWise，上下文近乎无限：它会一次次压缩，每次都在模型挑的时机。每次压缩终究是写摘要，会丢细节。因此时机由模型判断，任务中途写的交接单存成文件，模型也知道去哪里查压缩前的原文。
 
-> 状态：1.0.0-rc.2，候选版。哪些测过、哪些没测，见[限制](#限制)。1.0.0 之前它叫 evercontext。它取代 claude-code-self-compact、dsh-self-compact 和 pi-self-compact。这些插件提供同名工具，请先卸掉：[迁移说明](./docs/zh-cn/MIGRATION.md)。
+> 状态：1.0.0。哪些测过、哪些没测，见[限制](#限制)。1.0.0 之前它叫 evercontext。它取代 claude-code-self-compact、dsh-self-compact 和 pi-self-compact。这些插件提供同名工具，请先卸掉：[迁移说明](./docs/zh-cn/MIGRATION.md)。
 
 ## 为什么需要它
 

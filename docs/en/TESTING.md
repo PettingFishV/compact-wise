@@ -17,10 +17,6 @@ Most of the checks in real hosts use a scripted model. The runs with real models
 
 The terminal and Orca chat runs and the sessions in daily use had rc.1. The code of rc.2 differs from it in one sentence, which tells the model not to repeat a next step that is already done. In the Orca chat on rc.1 the model did a step twice. In 14 runs on rc.2 it did the step once each time, but so did 6 runs on rc.1, so the effect of the sentence is not proven.
 
-## Known defect
-
-In a headless Claude Code session, such as an Orca chat, a message you send during a compaction after `compact_now` is answered, and then the continuation still opens one extra turn. This happened in 3 of 3 runs. The model did not repeat the step in any of them. dsh and Pi did not show it, in one run each.
-
 ## Not verified
 
 - The private question with a real model on dsh and Pi at the default thresholds.

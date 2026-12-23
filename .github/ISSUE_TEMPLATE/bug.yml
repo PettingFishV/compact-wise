@@ -32,7 +32,7 @@ body:
     attributes:
       label: CompactWise version
       description: The release tag or commit you installed
-      placeholder: 1.0.0-rc.2
+      placeholder: 1.0.0
     validations:
       required: true
   - type: textarea

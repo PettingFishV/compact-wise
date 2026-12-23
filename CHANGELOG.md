@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
+- The plugin is now called CompactWise, and `compact-wise` wherever a name has to be typed: the repository, the package and plugin id, the command, the settings key on dsh and Pi, and the data directory. The Pi recall tool is `compact_wise_recall`. Old names are not read; to switch, see [MIGRATION](./docs/en/MIGRATION.md#from-evercontext-release-candidates). In resumed sessions, lines under the old name are still known as the plugin's own.
 - Docs: installing from a local clone, pnpm for dsh, the data directory that Claude Code configurations share, and a fuller backup and two-scope removal in the migration guide.
 - Claude Code in an Orca chat: a message you send while a compaction runs now takes over, as on the other hosts. Before, the automatic continuation still ran after it.
 - A message typed while a compaction runs is no longer told that the context was compacted before that is known. It is told that a compaction was running.
