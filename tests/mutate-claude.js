@@ -33,6 +33,8 @@ const MUTATIONS = [
   // What a person typed
   [typed, "HOST_TAG.test(tag) ? '' : block", 'block'],
   [typed, '(?:\\s[^<>]*)?>/gi', '>/gi'],
+  [typed, "(line.trim() === '' || PASTED.test(line) ? '' : undefined)", 'undefined'],
+  [typed, "(line.trim() === '' || PASTED.test(line) ? '' : undefined)", "''"],
   [orca, '/You have \\d+ orchestration messages?\\b/, ', ''],
   [typed, '/This session is being continued from a previous conversation/,', ''],
   [orca, '/^[ \\t]*\\[Agent mail\\b/, /(?:^|\\])\\u{2500}{2,} From: /u,', ''],

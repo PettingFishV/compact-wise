@@ -10,6 +10,7 @@ const INJECTED = new RegExp([
 /** A pasted block's closing tag repeats its id; the other tags are the host's and its hooks'. */
 const BLOCK = /<([a-z][\w-]*)(?:\s[^<>]*)?>[\s\S]*?<\/\1(?:\s[^<>]*)?>/gi
 const HOST_TAG = /^(?:pasted_content|system-reminder|command-\w+|local-command-\w+|task-notification|teammate-message|cross-session-message|channel|user-prompt-submit-hook|bash-\w+|ide_\w+)$/i
+const PASTED = /<pasted_content\b/i
 
 /** More than one word, or Chinese: a request, not a setting such as a model's name. */
 const REQUEST = /\S\s+\S|\p{Script=Han}/u
@@ -24,13 +25,16 @@ export function asTyped(text) {
 }
 
 /**
- * What a person typed in a user message; empty when nobody did.
+ * What a person typed in a user message.
  * @param {string} text
+ * @returns {string | undefined} empty when they sent only pasted text or an image; undefined when no person wrote it
  */
 export function typedText(text) {
   const line = asTyped(text)
   // The arguments of /compact may be our own instructions.
-  if (line !== text && (/^\/compact\b/.test(line) || !REQUEST.test(line.replace(/^\S+/, '')))) return ''
+  if (line !== text && (/^\/compact\b/.test(line) || !REQUEST.test(line.replace(/^\S+/, '')))) return undefined
   const rest = line.replace(BLOCK, (block, tag) => (HOST_TAG.test(tag) ? '' : block)).trim()
-  return INJECTED.exec(rest)?.index === 0 || isSentByOrca(rest) ? '' : withoutOrcaNotes(rest)
+  if (INJECTED.exec(rest)?.index === 0 || isSentByOrca(rest)) return undefined
+  // Only the host's tags or Orca's notes: they speak for themselves.
+  return withoutOrcaNotes(rest) || (line.trim() === '' || PASTED.test(line) ? '' : undefined)
 }

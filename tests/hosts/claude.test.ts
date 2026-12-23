@@ -125,6 +125,31 @@ test('a prompt of another plugin is nobody\'s words', async ($, on) => {
   expect(talk.seen.summaries[0]).toContain('Chinese')
 })
 
+for (const [what, text] of [['pasted text', '<pasted_content id="7f">PASTED</pasted_content id="7f">'], ['an image', '']]) test(`a message of only ${what} is a person's`, async ($, on) => {
+  const engine = await begin($, on)
+  const { talk } = engine
+  await queue(engine)
+  await talk.end()
+  await talk.prompt(text)
+  await talk.end()
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.summaries.length).toBe(1)
+  expect(talk.seen.summaries[0]).not.toContain('PASTED')
+  expect(talk.seen.submitted).toEqual([])
+  expect((await talk.prompt(text)).join()).toContain('was compacted since the last message')
+})
+
+test('a message of only what the host or a hook wrote is nobody\'s', async ($, on) => {
+  const engine = await begin($, on)
+  const { talk } = engine
+  await queue(engine)
+  await talk.end()
+  await talk.prompt('<task-notification>DONE</task-notification>')
+  await talk.end()
+  await talk.wait(QUEUE_MS)
+  expect(talk.seen.submitted.length).toBe(1)
+})
+
 test('typed text that waited for its own turn takes over from the continuation', async ($, on) => {
   const engine = await begin($, on)
   const { talk } = engine

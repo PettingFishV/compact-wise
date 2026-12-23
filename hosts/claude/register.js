@@ -162,15 +162,15 @@ export const register = (on, options = {}) => {
   on('prompt.submit', async ($, e, next) => {
     const c = await reach(engineOf($))
     if (!c) return next(e)
-    const typed = isPerson(e.origin) ? typedText(e.command ? `/${e.command.name}` : e.text) : ''
+    const typed = isPerson(e.origin) ? typedText(e.command ? `/${e.command.name}` : e.text) : undefined
     /** @type {Starter} */
-    const by = typed ? 'person' : e.origin.kind === 'plugin' ? 'plugin' : 'other'
+    const by = typed !== undefined ? 'person' : e.origin.kind === 'plugin' ? 'plugin' : 'other'
     if (e.turnId === undefined) c.opener = by
     else c.queued = [...c.queued, { text: e.text.trim(), by }].slice(-QUEUED_MAX)
     // A command's text is not a prompt.
     if (e.command) return next(e)
-    if (!typed) c.claude.noteInjected(e.text)
-    const lines = typed ? c.control.personPrompt(typed) : c.control.lines()
+    if (typed === undefined) c.claude.noteInjected(e.text)
+    const lines = typed === undefined ? c.control.lines() : c.control.personPrompt(typed)
     return lines.length === 0 ? next(e) : next({ ...e, context: [...(e.context ?? []), ...lines] })
   })
 

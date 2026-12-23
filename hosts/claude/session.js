@@ -84,8 +84,7 @@ export function claudeSession({ engine, files, dataDir, id, project, interactive
   /** @param {readonly { role: string, text: string }[]} rows */
   const typedIn = (rows) => rows
     .filter((row) => row.role === 'user' && !injected.has(row.text.trim()))
-    .map((row) => typedText(row.text))
-    .filter(Boolean)
+    .flatMap((row) => typedText(row.text) || [])
 
   /** Size of the conversation and the summaries in it, where the host can tell; its older messages stay listed. */
   async function measure() {
