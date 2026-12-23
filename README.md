@@ -1,23 +1,41 @@
+<div align="center">
+
+<img src="./repo-assets/logo.svg" width="96" alt="Evercontext logo">
+
 # Evercontext
 
-Context that is effectively unlimited, compacted at the best moment, for far fewer tokens. One plugin for [Claude Code](https://claude.com/claude-code), DeepSeek Harness (dsh) and [Pi](https://pi.dev).
+**A plugin for Claude Code, DeepSeek Harness and Pi that lets the model pick the moment to compact its context, so a session can run for as long as the task does.**
 
-English | [简体中文](./README.zh-cn.md)
+[Quick start](#quick-start) · [What you see](#what-you-see) · [Settings](#settings) · [Privacy](#privacy) · [Limits](#limits) · [Docs](./docs/README.md) · English | [简体中文](./README.zh-cn.md)
 
-A coding agent sends its whole context again with every request. The longer a session runs, the more each step costs, until the host compacts at whatever moment the window happens to fill up, often halfway through an edit.
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat)](#license)
+[![CI](https://img.shields.io/github/actions/workflow/status/w21180239/evercontext/ci.yml?branch=main&style=flat&label=CI)](https://github.com/w21180239/evercontext/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/w21180239/evercontext?include_prereleases&style=flat)](https://github.com/w21180239/evercontext/releases)
+[![Stars](https://img.shields.io/github/stars/w21180239/evercontext.svg?style=flat)](https://github.com/w21180239/evercontext/stargazers)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-tested%20on%202.1.357-D97757.svg?style=flat)](#requirements)
+[![DeepSeek Harness](https://img.shields.io/badge/dsh-0.3-4D6BFE.svg?style=flat)](#requirements)
+[![Pi](https://img.shields.io/badge/Pi-tested%20on%201.10.0-0E645C.svg?style=flat)](#requirements)
 
-Evercontext compacts earlier, and lets the model pick the moment:
+</div>
 
-- When a session goes quiet with a large context, it asks the model in private whether this is a good point. If the model says yes, it compacts. You see no question and no extra turn.
-- In a long task, the model calls `compact_now` with a handoff it wrote itself: your rules in your words, decisions, open items, the next step. After the compaction the work goes on by itself.
-
-So a session can run for as long as the task does. A compaction is still a summary and can lose detail. That is why the timing is left to the model, the handoff is kept as a file, and the model is told where to search the text from before.
+With Evercontext the context is effectively unlimited: it is compacted again and again, at points the model chooses. Each compaction is still a summary and can lose detail. That is why the model judges the timing, the handoff it writes in the middle of a task is kept as a file, and the model is told where to search the text from before.
 
 > Status: 1.0.0-rc.2, a release candidate. What has been tested, and what has not, is under [Limits](#limits). It replaces claude-code-self-compact, dsh-self-compact and pi-self-compact. Remove those first, because they offer the same tool: [MIGRATION](./docs/en/MIGRATION.md).
 
-## How it decides
+## Why
 
-Everything is measured from P, the size of your context right after a compaction. P is learned per project.
+A coding agent sends its whole context again with every request. The longer a session runs, the more each step costs. In the end the host compacts, at whatever moment the window happens to fill up, often halfway through an edit.
+
+A request at 400k tokens of context reads four times as many tokens as one at 100k. Evercontext compacts earlier, when the model says that little would be lost. How much of that reaches your bill depends on how long your sessions are and how warm the cache is. There is no measured total for this version against no plugin. The nearest data, a simulation for an earlier plugin, is in [LINES](./docs/en/LINES.md#what-it-saves).
+
+## How it works
+
+<p align="center"><img src="./repo-assets/flow.svg" alt="How Evercontext decides, by context size. Above the quiet line, a private question asks the model whether this is a good point; if it agrees, the context is compacted and the session waits. Above the reminder line, one line asks the model to call compact_now; it writes a handoff, the context is compacted and the work goes on. From the floor up the model may also call compact_now unasked. After each compaction the context is back near P." width="100%"></p>
+
+1. When a session goes quiet with a large context, the plugin asks the model in private whether this is a good point. If the model says yes, it compacts. You see no question and no extra turn.
+2. In a long task, the model calls `compact_now` with a handoff it wrote itself: your rules in your words, decisions, open items, the next step. After the compaction the work goes on by itself.
+
+The lines are measured from P, the size of your context right after a compaction. P is learned per project.
 
 | Line | Default | What happens there |
 | --- | --- | --- |
@@ -25,32 +43,19 @@ Everything is measured from P, the size of your context right after a compaction
 | Quiet | P + 70k | 3 minutes after a turn, the model is asked in private. After a "wait" it is asked again once the context has grown by 10k |
 | Reminder | P + 130k | During a turn, one line asks the model to call `compact_now` at the next safe step |
 
-With P = 80k and a model at the usual price, that is 115k, 150k and 210k.
+With P = 80k and a model at the usual price, that is 115k, 150k and 210k. The quiet and reminder lines move with the model's cache price and stay below the size at which the host compacts by itself. In a small window the host may still compact first. Its own compaction always stays on. The price table and the formula are in [LINES](./docs/en/LINES.md), the internals in [DESIGN](./docs/en/DESIGN.md).
 
-The quiet and reminder lines move with the price of a cache read, because that is what a large context costs you on every request. The cheaper the cache is next to fresh input, the longer it pays to wait:
+## Requirements
 
-| Cache read / input price | For example | Quiet | Reminder |
-| --- | --- | --- | --- |
-| 0.02 | DeepSeek V4.1 Flash | P + 105k | P + 195k |
-| 0.025 | Claude Fable 5.2 | P + 99k | P + 184k |
-| 0.05 | Claude Opus 5.6 and Sonnet 5.6, or a model it does not know | P + 70k | P + 130k |
-| 0.1 | GPT-6 Luna | P + 49k | P + 92k |
-
-The ratios come from the vendors' public price pages, read on 2026-12-23. The lines follow from a formula (`sqrt(0.05 / ratio)`, held between 0.5 and 1.5), so they are calculated, not tuned by experiment.
-
-Both lines also stay below 80% of the size at which the host compacts by itself, and below 80% of a size at which the model's price jumps, such as 100k for Claude Haiku 5.5. No line is lower than P + 25k. On Haiku, whose ratio is also 0.1, that means 80k at most, or P + 25k once P is above 55k. In a small window the host may therefore compact first. Its own compaction always stays on.
-
-### What it saves
-
-A request at 400k tokens of context reads four times as many tokens as one at 100k. That is arithmetic. How much of it reaches your bill depends on how long your sessions are and how warm the cache is, and there is no measured total for this version against no plugin.
-
-The nearest data is a simulation for one of the earlier plugins. It replayed 14 days of our Claude Code transcripts (1,502 sessions, 38,549 requests) at Opus 5.6 prices. Moving from compaction with questions to quiet compaction halved the requests above 200k tokens, from 12% to about 6%, while the estimated cost stayed level ($2,457 and $2,460). Both sides of that comparison already had a compaction plugin, and the simulated one compacted without asking the model first, which Evercontext does.
-
-The plugin has a cost of its own. The private question reads the context from the cache and writes a short answer. Its token use is in the log, so you can check what you pay.
-
-## Install
+| Host | Version |
+| --- | --- |
+| [Claude Code](https://claude.com/claude-code) | Tested on 2.1.357 |
+| DeepSeek Harness (dsh) | 0.3.0-alpha.1 or later, below 0.4. Tested on 0.3.0-rc.4 |
+| [Pi](https://pi.dev) | Tested on 1.10.0 |
 
 There is no build step and there are no runtime dependencies.
+
+## Quick start
 
 ### Claude Code
 
@@ -67,7 +72,7 @@ Restart Claude Code.
 dsh plugin --profile <name> add github:w21180239/evercontext
 ```
 
-Restart dsh. Needs dsh 0.3.0-alpha.1 or later, below 0.4.
+Restart dsh.
 
 ### Pi
 
@@ -91,9 +96,27 @@ The commands above follow the main branch. To stay on one release, add its tag:
 | dsh | `github:w21180239/evercontext#<tag>` |
 | Pi | `git:github.com/w21180239/evercontext@<tag>` |
 
+## What you see
+
+Most of the time, nothing. After a compaction, Claude Code and Pi show a short notice such as `compacted 50% -> 8%`. Claude Code shows a status while a compaction is queued or running, and Pi's footer also shows how far the quiet line is. dsh has no footer, so there the notices go to its log.
+
+| Command | What it does |
+| --- | --- |
+| `/evercontext` | Shows the context size and the lines |
+| `/evercontext now` | Compacts at once, without asking the model |
+
+With P = 80k in a window of 1M tokens, `/evercontext` prints something like this:
+
+```text
+132k / 1000k (13%)
+floor 115k, quiet 150k, steer 210k, after a compaction 80k, host compacts at 967k
+```
+
+`steer` is the reminder line. You can also just ask the model to compact. Below the floor, a dialog asks you to confirm where the host can show one.
+
 ## Settings
 
-All are optional. An invalid value keeps its default and is reported, on dsh in the log only.
+All are optional. An invalid value keeps its default and is reported, on dsh in the log only. Restart the host after a change.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -104,7 +127,7 @@ All are optional. An invalid value keeps its default and is reported, on dsh in 
 | `quietGainK` | by price | Quiet line, in thousand tokens above P |
 | `steerGainK` | by price | Reminder line, in thousand tokens above P |
 | `releaseStopHooks` | `false` | Claude Code only. A queued compaction ends a turn that a Stop hook such as `/goal` holds open. Works only where plugins may hook Stop |
-| `dataDir` | see [Files](#files) | dsh and Pi only |
+| `dataDir` | see [Privacy](#privacy) | dsh and Pi only |
 | `strategy` | `summary` | Pi only. `handoff`: after `compact_now` the handoff itself is the summary, and no summary request is made |
 | `recall` | `true` | Pi only. The `evercontext_recall` tool, which searches the session's full history |
 | `status` | `true` | Pi only. The footer |
@@ -129,18 +152,13 @@ Pi, in `~/.pi/agent/settings.json`:
 { "evercontext": { "quietAfterMin": 5 } }
 ```
 
-Restart the host after a change. On Claude Code, `DISABLE_COMPACT=1` in the environment also turns the plugin off.
+On Claude Code, `DISABLE_COMPACT=1` in the environment also turns the plugin off.
 
-## Commands
+## Privacy
 
-| Command | What it does |
-| --- | --- |
-| `/evercontext` | Shows the context size and the lines |
-| `/evercontext now` | Compacts at once, without asking the model |
+The plugin makes no network calls of its own and sends no telemetry. The private question and the summary go through the host to the model your session already uses.
 
-You can also just ask the model to compact. Below the floor, a dialog asks you to confirm where the host can show one.
-
-## Files
+What it keeps stays on your disk:
 
 | Host | Directory |
 | --- | --- |
@@ -149,11 +167,9 @@ You can also just ask the model to compact. Below the floor, a dialog asks you t
 | Pi | `<agent directory>/evercontext`, by default `~/.pi/agent/evercontext` |
 
 - `log.jsonl` has one JSON object per event: each verdict with its reason and token use, each compaction with the size before and after, each failure. Past 2 MB it moves to `log.1.jsonl`. All rows are described in [LOG-FORMAT](./docs/en/LOG-FORMAT.md).
-- `handoff/` has the handoffs. They hold your first message and your latest ones, word for word.
+- `handoff/` has the handoffs. They hold your first message and your latest ones, word for word. They are not deleted for you.
 - `profile.json` has the learned sizes, by project path.
 - On Claude Code, `<session id>/intent.md` has the first message of a session.
-
-The plugin makes no network calls of its own and sends no telemetry. The private question and the summary go through the host to the model your session already uses. Handoffs are not deleted for you.
 
 To see what it decided and why, with [jq](https://jqlang.org):
 
@@ -167,17 +183,12 @@ jq -c 'select(.result | test("^(judge|quiet|queued|done)"))' ~/.claude/everconte
 - The plugin cannot see you typing, so a quiet compaction can start while you write. Your message is answered after it. Pi's RPC mode refuses a message during a compaction, and the client has to send it again.
 - dsh's summarizer takes no instructions. There the handoff and the model's notes are handed back after the compaction, and do not shape the summary.
 - dsh has no footer and no dialog. The `user_requested` flag that the model sets is trusted and logged.
-- Some gateways and virtual models report no price and have a name the plugin does not know. They get the lines for 0.05. Set `quietGainK` and `steerGainK` if that is wrong for you.
+- Some gateways and virtual models report no price and have a name the plugin does not know. They get the default lines. Set `quietGainK` and `steerGainK` if that is wrong for you.
+- The checks in real hosts have run on Windows 11 only, most of them with a scripted model. With real models there have been only a few short runs. Several cases, such as the private question with a real model on dsh and Pi, are not verified. The full list is in [TESTING](./docs/en/TESTING.md).
 
-Tested on Windows 11 with Claude Code 2.1.357, dsh 0.3.0-rc.4 and Pi 1.10.0. The unit and contract tests also run on Linux and macOS. The checks in real hosts have run on Windows only.
+## FAQ
 
-Most of those checks use a scripted model. With real models there have been only a few short runs: `compact_now` and the resumed work once on each host, and the private question once, on Claude Code at 98k tokens.
-
-Not verified:
-
-- The private question with a real model on dsh and Pi, and `compact_now` with a real model in a large context on any host.
-- On Claude Code, a session with a real model at a terminal, and a session that Orca itself started. Both were tested with the scripted model, the second with Orca's environment variables set.
-- In dsh's terminal app, a community package, one press of Esc did not stop a running compaction.
+When it compacts, what to do after a bad moment, what the question costs, how it differs from the host's own compaction: [FAQ](./docs/en/FAQ.md).
 
 ## Uninstall
 
@@ -196,7 +207,9 @@ pi remove git:github.com/w21180239/evercontext
 
 On dsh, also remove the `evercontext` row from `cordis.patch.yml` if you added one. The data directory stays until you delete it.
 
-## Develop
+## Contributing
+
+Bug reports with the `/evercontext` output help most. To work on the code:
 
 ```sh
 npm ci
@@ -205,7 +218,7 @@ npm test             # core, dsh and Pi; Node 24 or later
 npm run test:claude  # Claude Code; needs the claude CLI
 ```
 
-How it is built, and how each host behaved when measured: [DESIGN](./docs/en/DESIGN.md). Changes: [CHANGELOG](./CHANGELOG.md).
+The rules for a pull request are in [CONTRIBUTING](./CONTRIBUTING.md), changes in the [CHANGELOG](./CHANGELOG.md). Report a vulnerability in private, as [SECURITY](./SECURITY.md) says.
 
 ## License
 
