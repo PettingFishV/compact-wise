@@ -153,6 +153,16 @@ test('compact_now: a passing failure is retried every 2 seconds, 5 times, then t
   assert.equal(s.compacted.length, 6)
 })
 
+test('compact_now: mail answered during the compaction may already have done the next step, so the text says not to repeat it', async () => {
+  for (const [language, rule] of /** @type {const} */ ([['en', /already did the next step[^]*do not do it again/], ['zh', /\u{4e0d}\u{8981}\u{518d}\u{505a}\u{4e00}\u{6b21}/u]])) {
+    const h = fakeHost({ config: { language } })
+    const s = h.open()
+    await s.queue()
+    await h.pass(1_500)
+    assert.match(s.submitted[0], rule)
+  }
+})
+
 test('compact_now: a retry that works resumes as usual', async () => {
   const h = fakeHost()
   const s = h.open()
