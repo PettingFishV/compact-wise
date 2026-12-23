@@ -3,6 +3,7 @@
 One JSON object per line in `<data directory>/log.jsonl`. Past 2 MB the file becomes `log.1.jsonl` and a new one starts.
 
 Every row has `ts` (ISO 8601), `host` and `result`. Rows of a session have `session`; rows about a queued `compact_now` have `node`.
+
 | `result` | Written when | Fields |
 | --- | --- | --- |
 | `loaded` | the adapter started | |

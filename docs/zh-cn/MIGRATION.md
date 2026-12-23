@@ -11,8 +11,8 @@
 
 | 宿主 | 文件 |
 | --- | --- |
-| Claude Code | `~/.claude/settings.json`、`~/.claude/plugins/*.json`。设了 `CLAUDE_CONFIG_DIR` 时，是那个目录里的同名文件 |
-| dsh | `~/.dsh/profiles/<name>/` 里的 `package.json`、lockfile 和 `cordis.patch.yml` |
+| Claude Code | `~/.claude/settings.json`。用了 `CLAUDE_CONFIG_DIR` 时，每个配置目录里的 `settings.json` 都要复制 |
+| dsh | `~/.dsh/profiles/<name>/` 里的 `package.json`、`pnpm-lock.yaml` 和 `cordis.patch.yml` |
 | Pi | `~/.pi/agent/settings.json`，以及用到它的项目里的 `.pi/settings.json` |
 
 旧数据目录留在原处。旧插件压缩过的会话里写着其中的交接单路径。
@@ -40,12 +40,21 @@
 | dsh | `~/.dsh/self-compact` | `$DSH_HOME/evercontext`，默认 `~/.dsh/evercontext` |
 | Pi | `<agent 目录>/self-compact` | `<agent 目录>/evercontext` |
 
-值得复制的只有 `profile.json`，也就是学到的大小，格式没变。不复制也行，每个项目会重新学，压缩三次后开始采信自己的估计。日志不要复制，记录的名字不一样。
+值得复制的只有 `profile.json`，也就是学到的大小，格式没变。不复制也行，每个项目会重新学，压缩三次后开始采信自己的估计。日志不要复制，记录的名字不一样。只运行你装了的宿主那几行。设了 `DSH_HOME` 时，dsh 的目标目录是 `$DSH_HOME/evercontext`。
 
 ```sh
 mkdir -p ~/.claude/evercontext && cp ~/.claude/self-compact/profile.json ~/.claude/evercontext/
 mkdir -p ~/.dsh/evercontext && cp ~/.dsh/self-compact/profile.json ~/.dsh/evercontext/
 mkdir -p ~/.pi/agent/evercontext && cp ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
+```
+
+PowerShell 的 `mkdir` 遇到已有目录会报错，后面的复制也就跳过了，所以改用：
+
+```powershell
+New-Item -ItemType Directory -Force ~/.claude/evercontext, ~/.dsh/evercontext, ~/.pi/agent/evercontext | Out-Null
+Copy-Item ~/.claude/self-compact/profile.json ~/.claude/evercontext/
+Copy-Item ~/.dsh/self-compact/profile.json ~/.dsh/evercontext/
+Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
 ```
 
 ## Claude Code
@@ -57,6 +66,12 @@ claude plugin marketplace add w21180239/evercontext
 claude plugin install evercontext@evercontext
 ```
 
+卸载会删掉旧设置。到之前复制的 `settings.json` 里，从 `pluginConfigs` 找到原来的值，用新名字重新设一遍。这里的值都写成字符串：
+
+```sh
+echo '{"language": "zh"}' | claude plugin configure evercontext@evercontext --values-stdin
+```
+
 | 旧设置 | 新设置 |
 | --- | --- |
 | `silentCompact` | `quietCompact` |
@@ -65,7 +80,7 @@ claude plugin install evercontext@evercontext
 | `quietAfterMin` | 不变。最小 1 分钟的限制没有了，大于 0 即可 |
 | `enabled`、`releaseStopHooks` | 不变 |
 
-装在 project 范围的插件，要在那个项目里卸载：`claude plugin uninstall self-compact@claude-code-self-compact --scope project`。有多个配置目录时，把 `CLAUDE_CONFIG_DIR` 依次设为每一个，重复以上步骤。
+装在 project 范围的插件，要在那个项目里卸载：`claude plugin uninstall self-compact@claude-code-self-compact --scope project`。有多个配置目录时，把 `CLAUDE_CONFIG_DIR` 依次设为每一个，重复以上全部步骤，包括设置。如果这些目录通过链接共用一个 `plugins` 目录，第二次卸载会报 “not found in installed plugins”。这时手动编辑那个 `settings.json`，从 `enabledPlugins`、`extraKnownMarketplaces` 和 `pluginConfigs` 里删掉旧插件的条目，再接着运行安装 Evercontext 的两条命令。
 
 ## dsh
 
@@ -76,7 +91,7 @@ dsh plugin --profile <name> remove dsh-self-compact
 dsh plugin --profile <name> add github:w21180239/evercontext
 ```
 
-每个 profile 都做一遍。把 `cordis.patch.yml` 里的 `id: self-compact` 改成 `id: evercontext`，然后重启 dsh。
+每个 profile 都做一遍。把 `cordis.patch.yml` 里的 `id: self-compact` 改成 `id: evercontext`，然后重启 dsh。行 id 没改的话，里面的设置不会生效。
 
 | 旧设置 | 新设置 |
 | --- | --- |
@@ -85,7 +100,7 @@ dsh plugin --profile <name> add github:w21180239/evercontext
 | `enabled`、`quietCompact`、`quietAfterMin`、`dataDir` | 不变。分钟数和增量不再接受 `0` |
 | `continuation`、`debounceMs`、`retryDelayMs`、`maxRetries`、`idlePollMs`、`maxIdlePolls`、`maxIdleWaitMs` | 已取消，写了也会被忽略 |
 
-无效的值不再让插件起不来：改用默认值，日志里有一行 `config-invalid`。headless 和 SDK 运行里不再有 `compact_now`。
+无效的值不再让插件起不来：改用默认值，日志里有一行 `config-invalid`。在 headless 和 SDK 运行里，`compact_now` 仍会列出，但调用会被拒绝。
 
 ## Pi
 
@@ -94,7 +109,7 @@ pi remove <旧来源>
 pi install git:github.com/w21180239/evercontext
 ```
 
-`pi list` 会显示旧来源。把 `settings.json` 里的 `selfCompact` 改名为 `evercontext`。里面各个键的名字、含义和默认值都不变，只有 `language` 现在也指定对话语言。然后重启 Pi。
+`pi list` 会显示旧来源。如果它列在某个项目下，就在那个项目里运行 `pi remove -l --approve <旧来源>`。把 `settings.json` 里的 `selfCompact` 改名为 `evercontext`。里面各个键的名字、含义和默认值都不变，只有 `language` 现在也指定对话语言。然后重启 Pi。
 
 上下文还小时要求压缩，现在会弹对话框确认。旧插件是核对你消息里的措辞。
 
@@ -106,12 +121,12 @@ pi install git:github.com/w21180239/evercontext
 
 ## 退回
 
-关掉所有会话，按 [README](../../README.zh-cn.md#卸载) 卸载 Evercontext，恢复之前复制的文件，再装回旧插件：
+关掉所有会话，按 [README](../../README.zh-cn.md#卸载) 卸载 Evercontext，把每个配置目录和 profile 里复制过的文件恢复原样，然后：
 
 | 宿主 | 命令 |
 | --- | --- |
 | Claude Code | `claude plugin marketplace add w21180239/claude-code-self-compact`，再 `claude plugin install self-compact@claude-code-self-compact` |
-| dsh | `dsh plugin --profile <name> add github:w21180239/dsh-self-compact` |
-| Pi | `pi install git:github.com/w21180239/pi-self-compact` |
+| dsh | `dsh plugin --profile <name> install`，按恢复后的 `package.json` 安装 |
+| Pi | `pi list` 会显示恢复后的来源。如果是本地路径，到这里就完成了；否则运行 `pi install <该来源>`。换成别的来源会装上第二份，Pi 会启动失败 |
 
 旧数据目录没有动过，旧插件会从停下的地方继续。

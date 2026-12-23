@@ -33,7 +33,7 @@ dsh:
 
 - The default lines are 70k and 130k, scaled by price, in place of 140k and 250k.
 - The model hears of a compaction only once it is in the log.
-- Requires dsh 0.3.0-alpha.1 or later. Headless and SDK runs have no `compact_now`.
+- Requires dsh 0.3.0-alpha.1 or later. In headless and SDK runs `compact_now` declines.
 - New: the command, and `Esc` drops a queued request.
 
 Pi:
