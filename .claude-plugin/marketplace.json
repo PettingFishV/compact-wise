@@ -1,0 +1,14 @@
+{
+  "name": "evercontext",
+  "owner": {
+    "name": "w21180239"
+  },
+  "description": "Evercontext, the compaction plugin for Claude Code, DeepSeek Harness and Pi.",
+  "plugins": [
+    {
+      "name": "evercontext",
+      "source": "./",
+      "description": "Compacts long coding-agent sessions at quiet moments the model approves, with a self-written handoff in the middle of a long task. One package for Claude Code, DeepSeek Harness and Pi."
+    }
+  ]
+}

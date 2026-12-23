@@ -1,0 +1,20 @@
+{
+  "name": "evercontext",
+  "version": "0.1.0",
+  "description": "Compacts long coding-agent sessions at quiet moments the model approves, with a self-written handoff in the middle of a long task. One package for Claude Code, DeepSeek Harness and Pi.",
+  "author": {
+    "name": "w21180239"
+  },
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/w21180239/evercontext",
+  "homepage": "https://github.com/w21180239/evercontext",
+  "keywords": [
+    "compaction",
+    "auto-compact",
+    "context-window",
+    "context-management",
+    "handoff",
+    "claude-code",
+    "mod"
+  ]
+}

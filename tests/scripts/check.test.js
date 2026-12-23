@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { impureCore, nonAscii, versionMismatch } from '../../scripts/check.js'
+
+test('versionMismatch wants one version everywhere', () => {
+  assert.deepEqual(versionMismatch({ a: '1.0.0', b: '1.0.0' }), [])
+  assert.equal(versionMismatch({ a: '1.0.0', b: '1.0.1' }).length, 1)
+  assert.equal(versionMismatch({ a: undefined, b: undefined }).length, 1)
+})
+
+test('impureCore refuses host modules, files outside core and host globals', () => {
+  const bad = [
+    "import fs from 'node:fs'", "import 'fs'", "import { x } from '../hosts/node-files.js'", "await import('node:os')",
+    'const e = process.env', 'Buffer.from(x)', 'setTimeout(run, 5)',
+  ]
+  for (const line of bad) assert.equal(impureCore('core/a.js', line).length, 1, line)
+  const good = ["import { x } from './log.js'", '// process.env is off limits', '/* Buffer */ const a = 1', 'const p = host.process']
+  for (const line of good) assert.deepEqual(impureCore('core/a.js', line), [], line)
+  assert.match(impureCore('core/a.js', '/*\n*/\nBuffer')[0], /core\/a\.js:3:/)
+})
+
+test('nonAscii names the line', () => {
+  assert.deepEqual(nonAscii('a.js', `ok\n${String.fromCodePoint(0x4e2d)}`), ['a.js:2: non-ASCII'])
+})

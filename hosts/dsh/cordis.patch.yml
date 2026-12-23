@@ -1,0 +1,5 @@
+# Adds one row; the stock compaction engine keeps owning ctx.compaction.
+# Optional keys: dataDir (default $DSH_HOME/evercontext, else ~/.dsh/evercontext).
+- insert:
+    - id: evercontext
+      name: evercontext

@@ -1,0 +1,100 @@
+{
+  "name": "evercontext",
+  "version": "0.1.0",
+  "description": "Compacts long coding-agent sessions at quiet moments the model approves, with a self-written handoff in the middle of a long task. One package for Claude Code, DeepSeek Harness and Pi.",
+  "type": "module",
+  "main": "./hosts/dsh/index.js",
+  "exports": {
+    ".": "./hosts/dsh/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "core",
+    "hosts",
+    "docs",
+    "README.md",
+    "README.zh-cn.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "compaction",
+    "context-management",
+    "context-window",
+    "handoff",
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "pi",
+    "pi-package",
+    "pi-extension"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "author": "w21180239",
+  "homepage": "https://github.com/w21180239/evercontext#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/w21180239/evercontext.git"
+  },
+  "bugs": {
+    "url": "https://github.com/w21180239/evercontext/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc && node scripts/check.js",
+    "test": "node --import ./tests/stubs/register.js --test \"tests/**/*.test.js\"",
+    "test:claude": "claude plugin validate . && claude plugin test ."
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.1 <5",
+    "@deepseek-ai/dsh": ">=0.3.0-alpha.1 <0.4.0-0",
+    "@deepseek-ai/dsh-agent": ">=0.3.0-alpha.1 <0.4.0-0",
+    "@deepseek-ai/dsh-compaction": ">=0.3.0-alpha.1 <0.4.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-alpha.1 <0.4.0-0",
+    "@deepseek-ai/dsh-token-meter": ">=0.3.0-alpha.1 <0.4.0-0",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-alpha.1 <0.4.0-0",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-agent": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-compaction": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-token-meter": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./hosts/dsh/cordis.patch.yml"
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./hosts/pi/index.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}
