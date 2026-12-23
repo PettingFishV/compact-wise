@@ -1,0 +1,58 @@
+name: Bug report
+description: A compaction at the wrong moment, one that never comes, work that does not resume, or an error
+labels: [bug]
+body:
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      options:
+        - Claude Code
+        - DeepSeek Harness (dsh)
+        - Pi
+    validations:
+      required: true
+  - type: input
+    id: host-version
+    attributes:
+      label: Host version
+      description: Output of `claude --version`, `dsh --version` or `pi --version`
+      placeholder: 2.1.357 (Claude Code)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and where you run the host
+      placeholder: Windows 11, terminal / macOS 15, Orca chat / Ubuntu 24.04, dsh web app
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Evercontext version
+      description: The release tag or commit you installed
+      placeholder: 1.0.0-rc.2
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: /evercontext output
+      description: Type `/evercontext` in the session and paste what it shows. If the host has no slash commands, write that.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Rows from log.jsonl
+      description: The rows around that time, from the data directory named in the README. Remove paths and task names you do not want to share. Do not paste a handoff, it holds your messages.
+      render: json

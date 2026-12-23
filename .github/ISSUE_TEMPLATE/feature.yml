@@ -1,0 +1,18 @@
+name: Feature request
+description: A new setting, host behaviour, model price or way to choose the moment
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation in which Evercontext does not do what you need, and on which host.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What it should do instead. For a model price, link the public price page.
+    validations:
+      required: true
