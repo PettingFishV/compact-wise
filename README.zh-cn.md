@@ -1,24 +1,24 @@
 <div align="center">
 
-<img src="./repo-assets/logo.svg" width="96" alt="Evercontext 标志">
+<img src="./repo-assets/logo.svg" width="96" alt="CompactWise 标志">
 
-# Evercontext
+# CompactWise
 
 **一个插件，支持 Claude Code、DeepSeek Harness 和 Pi：由模型挑选压缩上下文的时机，任务有多长，会话就能开多久。**
 
 [快速开始](#快速开始) · [会看到什么](#会看到什么) · [设置](#设置) · [隐私](#隐私) · [限制](#限制) · [文档](./docs/README.md) · [English](./README.md) | 简体中文
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat)](#许可证)
-[![CI](https://img.shields.io/github/actions/workflow/status/w21180239/evercontext/ci.yml?branch=main&style=flat&label=CI)](https://github.com/w21180239/evercontext/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/w21180239/evercontext?include_prereleases&style=flat)](https://github.com/w21180239/evercontext/releases)
-[![Stars](https://img.shields.io/github/stars/w21180239/evercontext.svg?style=flat)](https://github.com/w21180239/evercontext/stargazers)
+[![CI](https://img.shields.io/github/actions/workflow/status/w21180239/compact-wise/ci.yml?branch=main&style=flat&label=CI)](https://github.com/w21180239/compact-wise/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/w21180239/compact-wise?include_prereleases&style=flat)](https://github.com/w21180239/compact-wise/releases)
+[![Stars](https://img.shields.io/github/stars/w21180239/compact-wise.svg?style=flat)](https://github.com/w21180239/compact-wise/stargazers)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-tested%20on%202.1.357-D97757.svg?style=flat)](#环境要求)
 [![DeepSeek Harness](https://img.shields.io/badge/dsh-0.3-4D6BFE.svg?style=flat)](#环境要求)
 [![Pi](https://img.shields.io/badge/Pi-tested%20on%201.10.0-0E645C.svg?style=flat)](#环境要求)
 
 </div>
 
-装上 Evercontext，上下文近乎无限：它会一次次压缩，每次都在模型挑的时机。每次压缩终究是写摘要，会丢细节。因此时机由模型判断，任务中途写的交接单存成文件，模型也知道去哪里查压缩前的原文。
+装上 CompactWise，上下文近乎无限：它会一次次压缩，每次都在模型挑的时机。每次压缩终究是写摘要，会丢细节。因此时机由模型判断，任务中途写的交接单存成文件，模型也知道去哪里查压缩前的原文。
 
 > 状态：1.0.0-rc.2，候选版。哪些测过、哪些没测，见[限制](#限制)。它取代 claude-code-self-compact、dsh-self-compact 和 pi-self-compact。这三个插件提供同名工具，请先卸掉：[迁移说明](./docs/zh-cn/MIGRATION.md)。
 
@@ -26,11 +26,11 @@
 
 编程 agent 每发一次请求，都要把整个上下文重新发一遍。会话越长，每一步越贵。等窗口满了，宿主才自己压缩，而那一刻往往正改到一半。
 
-上下文 400k 时，一次请求读的 token 是 100k 时的四倍。Evercontext 压得更早，挑模型认为丢不了多少东西的时候。账单上能省多少，取决于会话有多长、缓存热不热。这个版本和不装插件相比总共省多少，还没有测过。最接近的数据是一个旧插件的模拟，见[各条线与价格](./docs/zh-cn/LINES.md#能省多少)。
+上下文 400k 时，一次请求读的 token 是 100k 时的四倍。CompactWise 压得更早，挑模型认为丢不了多少东西的时候。账单上能省多少，取决于会话有多长、缓存热不热。这个版本和不装插件相比总共省多少，还没有测过。最接近的数据是一个旧插件的模拟，见[各条线与价格](./docs/zh-cn/LINES.md#能省多少)。
 
 ## 工作原理
 
-<p align="center"><img src="./repo-assets/flow.svg" alt="Evercontext 按上下文大小做判断（图中文字为英文）。过了安静线，私下问模型现在合不合适；模型同意就压缩，然后等你。过了提醒线，用一行话请模型调用 compact_now；模型写好交接单，压缩后接着干。从下限往上，模型也可以主动调用 compact_now。每次压缩后，上下文回到 P 附近。" width="100%"></p>
+<p align="center"><img src="./repo-assets/flow.svg" alt="CompactWise 按上下文大小做判断（图中文字为英文）。过了安静线，私下问模型现在合不合适；模型同意就压缩，然后等你。过了提醒线，用一行话请模型调用 compact_now；模型写好交接单，压缩后接着干。从下限往上，模型也可以主动调用 compact_now。每次压缩后，上下文回到 P 附近。" width="100%"></p>
 
 1. 会话安静下来、上下文又很大时，插件私下问模型现在合不合适。模型说合适就压缩。你看不到这个问题，也不会多出一轮对话。
 2. 长任务做到一半时，模型调用 `compact_now`，自己写好交接单：你的规则（原话）、已定的决定、未完成的事、下一步。压缩完自动接着干。
@@ -60,8 +60,8 @@ P = 80k、模型价格比例常见时，三条线是 115k、150k 和 210k。安�
 ### Claude Code
 
 ```sh
-claude plugin marketplace add w21180239/evercontext
-claude plugin install evercontext@evercontext
+claude plugin marketplace add w21180239/compact-wise
+claude plugin install compact-wise@compact-wise
 ```
 
 然后重启 Claude Code。
@@ -69,7 +69,7 @@ claude plugin install evercontext@evercontext
 ### dsh
 
 ```sh
-dsh plugin --profile <name> add github:w21180239/evercontext
+dsh plugin --profile <name> add github:w21180239/compact-wise
 ```
 
 然后重启 dsh。
@@ -77,14 +77,14 @@ dsh plugin --profile <name> add github:w21180239/evercontext
 ### Pi
 
 ```sh
-pi install git:github.com/w21180239/evercontext
+pi install git:github.com/w21180239/compact-wise
 ```
 
 然后重启 Pi，或输入 `/reload`。
 
 ### 确认装好了
 
-在会话里输入 `/evercontext`，会显示上下文大小和各条线。dsh 走 ACP 时没有斜杠命令，Orca 就是这样运行它的。这时改问模型有没有 `compact_now` 这个工具。
+在会话里输入 `/compact-wise`，会显示上下文大小和各条线。dsh 走 ACP 时没有斜杠命令，Orca 就是这样运行它的。这时改问模型有没有 `compact_now` 这个工具。
 
 ### 固定版本
 
@@ -92,21 +92,21 @@ pi install git:github.com/w21180239/evercontext
 
 | 宿主 | 带 tag 的来源 |
 | --- | --- |
-| Claude Code | `marketplace add` 里写 `w21180239/evercontext@<tag>` |
-| dsh | `github:w21180239/evercontext#<tag>` |
-| Pi | `git:github.com/w21180239/evercontext@<tag>` |
+| Claude Code | `marketplace add` 里写 `w21180239/compact-wise@<tag>` |
+| dsh | `github:w21180239/compact-wise#<tag>` |
+| Pi | `git:github.com/w21180239/compact-wise@<tag>` |
 
 ### 从本地克隆安装
 
 适合宿主连不上 GitHub 的机器，或者要改代码时。`<path>` 是克隆目录的绝对路径：
 
 ```sh
-git clone https://github.com/w21180239/evercontext.git
+git clone https://github.com/w21180239/compact-wise.git
 ```
 
 | 宿主 | 命令 |
 | --- | --- |
-| Claude Code | `claude plugin marketplace add <path>`，再 `claude plugin install evercontext@evercontext` |
+| Claude Code | `claude plugin marketplace add <path>`，再 `claude plugin install compact-wise@compact-wise` |
 | dsh | `dsh plugin --profile <name> add link:<path>`。pnpm 会警告 peer dependencies，插件照常加载 |
 | Pi | `pi install <path>`。Pi 可能把它存成相对路径。卸载用 `pi remove <path>` |
 
@@ -118,10 +118,10 @@ git clone https://github.com/w21180239/evercontext.git
 
 | 命令 | 作用 |
 | --- | --- |
-| `/evercontext` | 显示上下文大小和各条线 |
-| `/evercontext now` | 立即压缩，不问模型 |
+| `/compact-wise` | 显示上下文大小和各条线 |
+| `/compact-wise now` | 立即压缩，不问模型 |
 
-P = 80k、窗口 1M token 时，`/evercontext` 的输出大致是这样：
+P = 80k、窗口 1M token 时，`/compact-wise` 的输出大致是这样：
 
 ```text
 132k / 1000k (13%)
@@ -145,19 +145,19 @@ floor 115k, quiet 150k, steer 210k, after a compaction 80k, host compacts at 967
 | `releaseStopHooks` | `false` | 仅 Claude Code。`/goal` 之类的 Stop hook 不让一轮结束时，排队的压缩可以结束它。只在允许插件挂 Stop 的环境有效 |
 | `dataDir` | 见[隐私](#隐私) | 仅 dsh 和 Pi |
 | `strategy` | `summary` | 仅 Pi。`handoff`：`compact_now` 之后直接用交接单当摘要，不再请求模型写摘要 |
-| `recall` | `true` | 仅 Pi。`evercontext_recall` 工具，搜索会话的完整历史 |
+| `recall` | `true` | 仅 Pi。`compact_wise_recall` 工具，搜索会话的完整历史 |
 | `status` | `true` | 仅 Pi。底栏 |
 
 Claude Code 在 shell 里设，这里的值都写成字符串：
 
 ```sh
-echo '{"language": "zh", "quietAfterMin": "5"}' | claude plugin configure evercontext@evercontext --values-stdin
+echo '{"language": "zh", "quietAfterMin": "5"}' | claude plugin configure compact-wise@compact-wise --values-stdin
 ```
 
 dsh 写在 profile 的 `cordis.patch.yml`：
 
 ```yaml
-- id: evercontext
+- id: compact-wise
   config:
     quietAfterMin: 5
 ```
@@ -165,7 +165,7 @@ dsh 写在 profile 的 `cordis.patch.yml`：
 Pi 写在 `~/.pi/agent/settings.json`：
 
 ```json
-{ "evercontext": { "quietAfterMin": 5 } }
+{ "compact-wise": { "quietAfterMin": 5 } }
 ```
 
 在 Claude Code 上，环境变量 `DISABLE_COMPACT=1` 也会关掉插件。
@@ -178,11 +178,11 @@ Pi 写在 `~/.pi/agent/settings.json`：
 
 | 宿主 | 目录 |
 | --- | --- |
-| Claude Code | `~/.claude/evercontext` |
-| dsh | `$DSH_HOME/evercontext`，默认 `~/.dsh/evercontext` |
-| Pi | `<agent 目录>/evercontext`，默认 `~/.pi/agent/evercontext` |
+| Claude Code | `~/.claude/compact-wise` |
+| dsh | `$DSH_HOME/compact-wise`，默认 `~/.dsh/compact-wise` |
+| Pi | `<agent 目录>/compact-wise`，默认 `~/.pi/agent/compact-wise` |
 
-Claude Code 上这个目录不跟随 `CLAUDE_CONFIG_DIR`：同一用户的所有配置目录共用 `~/.claude/evercontext`，日志和学到的大小也在一起。
+Claude Code 上这个目录不跟随 `CLAUDE_CONFIG_DIR`：同一用户的所有配置目录共用 `~/.claude/compact-wise`，日志和学到的大小也在一起。
 
 - `log.jsonl`：每个事件一个 JSON 对象，包括每次判断的理由和 token 用量、每次压缩前后的大小、每次失败。超过 2 MB 移到 `log.1.jsonl`。每种记录见 [LOG-FORMAT](./docs/zh-cn/LOG-FORMAT.md)。
 - `handoff/`：交接单，里面有你的第一条消息和最近几条消息的原文，不会自动删除。
@@ -192,7 +192,7 @@ Claude Code 上这个目录不跟随 `CLAUDE_CONFIG_DIR`：同一用户的所有
 想看它判断了什么、为什么，用 [jq](https://jqlang.org)：
 
 ```sh
-jq -c 'select(.result | test("^(judge|quiet|queued|done)"))' ~/.claude/evercontext/log.jsonl
+jq -c 'select(.result | test("^(judge|quiet|queued|done)"))' ~/.claude/compact-wise/log.jsonl
 ```
 
 ## 限制
@@ -211,23 +211,23 @@ jq -c 'select(.result | test("^(judge|quiet|queued|done)"))' ~/.claude/everconte
 ## 卸载
 
 ```sh
-claude plugin uninstall evercontext@evercontext
-claude plugin marketplace remove evercontext
+claude plugin uninstall compact-wise@compact-wise
+claude plugin marketplace remove compact-wise
 ```
 
 ```sh
-dsh plugin --profile <name> remove evercontext
+dsh plugin --profile <name> remove compact-wise
 ```
 
 ```sh
-pi remove git:github.com/w21180239/evercontext
+pi remove git:github.com/w21180239/compact-wise
 ```
 
-在 dsh 上，如果往 `cordis.patch.yml` 加过 `evercontext` 那一行，也要删掉。数据目录会留着，需要时自己删。
+在 dsh 上，如果往 `cordis.patch.yml` 加过 `compact-wise` 那一行，也要删掉。数据目录会留着，需要时自己删。
 
 ## 参与开发
 
-最有用的是附上 `/evercontext` 输出的问题报告。要改代码：
+最有用的是附上 `/compact-wise` 输出的问题报告。要改代码：
 
 ```sh
 npm ci

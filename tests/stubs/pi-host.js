@@ -1,5 +1,5 @@
 // Pi as the adapter sees it. Events come in the order agent-session.js of 1.10.0 emits them.
-import evercontext from '../../hosts/pi/index.js'
+import compactWise from '../../hosts/pi/index.js'
 
 /** @typedef {import('../../hosts/pi/types.d.ts').Message} Message */
 /** @typedef {import('../../hosts/pi/types.d.ts').Entry} Entry */
@@ -48,7 +48,7 @@ export async function startPi(world, { settings, mode = 'tui', child = false, ha
   let isMeasured = true
   let id = 0
 
-  const settingsNow = { ...settings, evercontext: { dataDir: world.dir, ...settings?.evercontext } }
+  const settingsNow = { ...settings, 'compact-wise': { dataDir: world.dir, ...settings?.['compact-wise'] } }
   const usedModel = { provider: 'acme', id: 'big', contextWindow: 1_000_000, cost: { input: 0, cacheRead: 0 }, ...model }
 
   /** Results of the handlers, in order. @param {string} event @param {object} [data] */
@@ -235,7 +235,7 @@ export async function startPi(world, { settings, mode = 'tui', child = false, ha
     close: () => emit('session_shutdown'),
   }
 
-  evercontext({
+  compactWise({
     on(event, run) { listeners.set(event, [...(listeners.get(event) ?? []), run]) },
     registerTool: (tool) => void tools.set(tool.name, tool),
     registerCommand: (name, command) => void commands.set(name, command),

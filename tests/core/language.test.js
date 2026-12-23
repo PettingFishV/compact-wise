@@ -32,7 +32,7 @@ test('language: quoted material does not count', () => {
   const quoted = [
     `\`\`\`\n${english}\n\`\`\``, `\`\`\`\n${english}`, `~~~\n${english}\n~~~`, `\`${english}\``,
     `> ${english}`, `    ${english}`, `<pasted_content id="1">\n${english}\n\n${english}\n</pasted_content>`,
-    `<system-reminder>${english}</system-reminder>`, `[evercontext] ${english}`, `$ echo ${english}`, `/review ${english}`,
+    `<system-reminder>${english}</system-reminder>`, `[compact-wise] ${english}`, `$ echo ${english}`, `/review ${english}`,
     `2026-12-23T01:02:03Z ${english}`, `12:30:01 ${english}`, `ERROR ${english}`, `npm ERR! ${english}`, `TypeError: ${english}`,
     `error[E0308]: ${english}`, `    at run (/srv/a.js:1:2)`, `{"message": "${english}"}`, 'https://example.com/what/is/this/for/you',
   ]

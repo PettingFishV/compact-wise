@@ -1,7 +1,7 @@
 // @ts-nocheck -- uses host APIs that hosts/hosts.d.ts leaves out
 import fs from 'node:fs'
 
-export const name = 'evercontext-probe'
+export const name = 'compact-wise-probe'
 export const inject = ['agents']
 
 const record = (row) => fs.appendFileSync(process.env.PROBE_OUT, `${JSON.stringify(row)}\n`)

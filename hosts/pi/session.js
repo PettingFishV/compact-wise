@@ -7,7 +7,7 @@ import { RECALL, textOf } from './recall.js'
 /** @typedef {import('./types.d.ts').Context} Context */
 /** @typedef {import('../../core/types.d.ts').CompactResult} CompactResult */
 
-export const NAME = 'evercontext'
+export const NAME = 'compact-wise'
 
 /** Pi's defaults: `getSettings` returns only what the user set. */
 const RESERVE_TOKENS = 16_384

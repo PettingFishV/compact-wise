@@ -10,7 +10,7 @@ import { asTyped, typedText } from './typed.js'
 
 /** @typedef {'person' | 'plugin' | 'other'} Starter */
 
-const COMMAND = 'evercontext'
+const COMMAND = 'compact-wise'
 /** A command's own turn has ended by then; a compaction inside it would wait for itself. */
 const COMMAND_SETTLE_MS = 1_000
 /** Prompts typed into a running turn that may still open one of their own. */
@@ -126,7 +126,7 @@ export const register = (on, options = {}) => {
     isInteractive = e.isInteractive
     isOrca = !e.isInteractive && orcaChat === '1' && Boolean(orcaId)
     if (isOff === '1') config.enabled = false
-    const dataDir = `${root}/.claude/evercontext`
+    const dataDir = `${root}/.claude/compact-wise`
     /** @type {import('../../core/types.d.ts').Host} */
     const host = {
       id: 'claude',

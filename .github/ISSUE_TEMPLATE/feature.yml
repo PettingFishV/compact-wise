@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What are you trying to do?
-      description: The situation in which Evercontext does not do what you need, and on which host.
+      description: The situation in which CompactWise does not do what you need, and on which host.
     validations:
       required: true
   - type: textarea

@@ -64,7 +64,7 @@ test('handoff: the path has the time and an ASCII name', () => {
 test('continuation: marker first, language rules, next step, and pending items whole', () => {
   const h = handoff({ pending: [DRAFT, ...Array(40).fill('job')], standing_orders: ['S1'], language: { chat: 'Chinese' } })
   const text = continuationText(h, { lang: undefined, before: 62, after: 18.5, file: '/d/h.md', history: 'grep it', full: false })
-  assert.ok(text.startsWith('[evercontext] Context compacted (62% -> 18.5%). Handoff: /d/h.md'))
+  assert.ok(text.startsWith('[compact-wise] Context compacted (62% -> 18.5%). Handoff: /d/h.md'))
   inOrder(text, ['Chat: Chinese', 'plan done', 'write core', 'S1', DRAFT, 'grep it'])
   assert.equal(text.split('- job').length, 41)
 })

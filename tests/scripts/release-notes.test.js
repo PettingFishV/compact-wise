@@ -17,7 +17,7 @@ test('releaseNotes refuses a tag of another version, and a version without notes
 })
 
 test('releaseNotes makes relative links absolute', () => {
-  assert.equal(releaseNotes('v1.0.0', '1.0.0', '## 1.0.0\n[a](./docs/a.md) [b](https://b.c)'), '[a](https://github.com/w21180239/evercontext/blob/v1.0.0/docs/a.md) [b](https://b.c)')
+  assert.equal(releaseNotes('v1.0.0', '1.0.0', '## 1.0.0\n[a](./docs/a.md) [b](https://b.c)'), '[a](https://github.com/w21180239/compact-wise/blob/v1.0.0/docs/a.md) [b](https://b.c)')
 })
 
 test('sections lists the versions, newest first', () => {

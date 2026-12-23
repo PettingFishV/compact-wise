@@ -20,7 +20,7 @@ test('compact_now: compacts after the turn with the handoff, then resumes from i
   assert.deepEqual([kind, handoffFile], ['handoff', file])
   assert.ok(instructions?.includes(DRAFT) && instructions.includes('NEXT'))
   assert.equal(s.submitted.length, 1)
-  assert.match(s.submitted[0], /^\[evercontext\] Context compacted \(15% -> 4%\)/)
+  assert.match(s.submitted[0], /^\[compact-wise\] Context compacted \(15% -> 4%\)/)
   assert.ok(s.submitted[0].includes(DRAFT) && s.submitted[0].includes('HISTORY HINT'))
   assert.deepEqual(h.results(), ['queued', 'done', 'continued'])
   assert.equal(h.log()[0].file, file)
@@ -456,7 +456,7 @@ test('compact_now: a prompt typed while it compacts says that one was running, o
   done.resolve({ ok: true, after: 40_000 })
   await settle()
   assert.deepEqual(s.submitted, [])
-  assert.ok(!s.control.personPrompt('hi').some((line) => /compact/.test(line)))
+  assert.ok(!s.control.personPrompt('hi').some((line) => /compact(ed|ion)/.test(line)))
 })
 
 test('compact_now: a prompt typed while it fails is not told that it ran, and the next one hears of the failure', async () => {

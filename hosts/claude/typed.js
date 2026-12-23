@@ -4,7 +4,7 @@ import { isSentByOrca, withoutOrcaNotes } from '../orca-text.js'
 const INJECTED = new RegExp([
   /Caveat: /, /\[Request interrupted/, /This session is being continued from a previous conversation/,
   // Any plugin's prompt, ours included, and another session's.
-  /The \S+ plugin sent a message/, /Another Claude session sent a message/, /\[evercontext\]/, /\[self-compact/,
+  /The \S+ plugin sent a message/, /Another Claude session sent a message/, /\[compact-wise\]/, /\[self-compact/,
 ].map((r) => r.source).join('|'))
 
 /** A pasted block's closing tag repeats its id; the other tags are the host's and its hooks'. */

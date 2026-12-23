@@ -57,7 +57,7 @@ export const piModels = (url) => ({ providers: { mock: {
  * @returns {Promise<T>}
  */
 export async function withSandbox(name, script, use) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `evercontext-live-${name}-`)))
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `compact-wise-live-${name}-`)))
   const [home, work] = ['home', 'work'].map((d) => path.join(root, d))
   fs.mkdirSync(home)
   fs.mkdirSync(work)

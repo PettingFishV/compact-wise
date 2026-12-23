@@ -14,7 +14,7 @@ import { claudeEnv, withSandbox, writeJson } from './sandbox.js'
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const EVENTS = fileURLToPath(new URL('./probe-events', import.meta.url))
 const MODEL = 'claude-sonnet-5-6'
-const TOOL = 'mcp__evercontext__compact_now'
+const TOOL = 'mcp__compact-wise__compact_now'
 const KEY = 'test-key'
 const SMALL = 40_000
 /** Above the quiet line and the floor once a first request of 40k was seen. */
@@ -169,11 +169,11 @@ const SCENARIOS = [
     },
   },
   {
-    name: '/evercontext now',
+    name: '/compact-wise now',
     options: { quietCompact: false },
     async run(t) {
       await turn(t, 'LARGE task')
-      await t.say('/evercontext now')
+      await t.say('/compact-wise now')
       await t.until('a compaction', () => t.results().includes('quiet'))
       await turn(t, 'after it')
     },
@@ -299,7 +299,7 @@ async function check(surface, { options, settings, run }) {
     const config = path.join(home, '.claude')
     const probe = path.join(root, 'probe')
     fs.mkdirSync(probe)
-    writeJson(path.join(config, 'settings.json'), { ...settings, pluginConfigs: { evercontext: { options }, 'evercontext@inline': { options } } })
+    writeJson(path.join(config, 'settings.json'), { ...settings, pluginConfigs: { 'compact-wise': { options }, 'compact-wise@inline': { options } } })
     // What the first start would ask.
     writeJson(path.join(config, '.claude.json'), {
       hasCompletedOnboarding: true, theme: 'dark', customApiKeyResponses: { approved: [KEY], rejected: [] },
@@ -319,7 +319,7 @@ async function check(surface, { options, settings, run }) {
       pause: sleep,
       events,
       of: (kind) => calls.filter((c) => c.kind === kind),
-      results: () => jsonl(path.join(home, '.claude/evercontext/log.jsonl')).map((row) => row.result),
+      results: () => jsonl(path.join(home, '.claude/compact-wise/log.jsonl')).map((row) => row.result),
       async until(what, test, ms = 45_000) {
         for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) {
           if (await test()) return
@@ -343,7 +343,7 @@ async function check(surface, { options, settings, run }) {
       if (process.env.LIVE_EVENTS) {
         const start = events()[0]?.at
         for (const { at, event, ...rest } of events()) console.log(`  ${String(at - start).padStart(6)} ${event} ${JSON.stringify(rest)}`)
-        for (const row of jsonl(path.join(home, '.claude/evercontext/log.jsonl'))) console.log(`  ${String(Date.parse(row.ts) - start).padStart(6)} log ${JSON.stringify(row)}`)
+        for (const row of jsonl(path.join(home, '.claude/compact-wise/log.jsonl'))) console.log(`  ${String(Date.parse(row.ts) - start).padStart(6)} log ${JSON.stringify(row)}`)
         for (const { at, kind, last } of calls) console.log(`  ${String(at - start).padStart(6)} request ${kind} ${JSON.stringify(last.slice(0, 160))}`)
       }
       await session.quit()

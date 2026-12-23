@@ -10,7 +10,7 @@ import { nodeFiles } from '../../hosts/node-files.js'
 
 /** @param {import('node:test').TestContext} t */
 async function temp(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'evercontext-'))
+  const dir = await mkdtemp(join(tmpdir(), 'compact-wise-'))
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
   return dir
 }

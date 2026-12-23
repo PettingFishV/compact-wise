@@ -1,6 +1,6 @@
 # The lines and the price
 
-When Evercontext asks, reminds or refuses depends on three lines above P, the size of the context right after a compaction. The [README](../../README.md#how-it-works) shows the defaults: P + 35k, P + 70k and P + 130k. This page has the details.
+When CompactWise asks, reminds or refuses depends on three lines above P, the size of the context right after a compaction. The [README](../../README.md#how-it-works) shows the defaults: P + 35k, P + 70k and P + 130k. This page has the details.
 
 ## Price
 
@@ -27,6 +27,6 @@ In a small window the host may therefore compact first. Its own compaction alway
 
 A request at 400k tokens of context reads four times as many tokens as one at 100k. That is arithmetic. How much of it reaches your bill depends on how long your sessions are and how warm the cache is, and there is no measured total for this version against no plugin.
 
-The nearest data is a simulation for one of the earlier plugins. It replayed 14 days of our Claude Code transcripts (1,502 sessions, 38,549 requests) at Opus 5.6 prices. Moving from compaction with questions to quiet compaction halved the requests above 200k tokens, from 12% to about 6%, while the estimated cost stayed level ($2,457 and $2,460). Both sides of that comparison already had a compaction plugin, and the simulated one compacted without asking the model first, which Evercontext does.
+The nearest data is a simulation for one of the earlier plugins. It replayed 14 days of our Claude Code transcripts (1,502 sessions, 38,549 requests) at Opus 5.6 prices. Moving from compaction with questions to quiet compaction halved the requests above 200k tokens, from 12% to about 6%, while the estimated cost stayed level ($2,457 and $2,460). Both sides of that comparison already had a compaction plugin, and the simulated one compacted without asking the model first, which CompactWise does.
 
 The plugin has a cost of its own. The private question reads the context from the cache and writes a short answer. Its token use is in the log, so you can check what you pay: see the [FAQ](./FAQ.md#what-does-the-private-question-cost).

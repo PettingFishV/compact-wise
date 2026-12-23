@@ -30,7 +30,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Evercontext version
+      label: CompactWise version
       description: The release tag or commit you installed
       placeholder: 1.0.0-rc.2
     validations:
@@ -38,8 +38,8 @@ body:
   - type: textarea
     id: output
     attributes:
-      label: /evercontext output
-      description: Type `/evercontext` in the session and paste what it shows. If the host has no slash commands, write that.
+      label: /compact-wise output
+      description: Type `/compact-wise` in the session and paste what it shows. If the host has no slash commands, write that.
       render: text
     validations:
       required: true

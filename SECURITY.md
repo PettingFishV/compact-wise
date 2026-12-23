@@ -1,8 +1,8 @@
 # Security policy
 
-Report a vulnerability in private through [GitHub security advisories](https://github.com/w21180239/evercontext/security/advisories/new), not in a public issue.
+Report a vulnerability in private through [GitHub security advisories](https://github.com/w21180239/compact-wise/security/advisories/new), not in a public issue.
 
-Relevant reports include a way to make Evercontext:
+Relevant reports include a way to make CompactWise:
 
 - open a network connection of its own, or send session text anywhere but to the model the session already uses
 - read or write files outside its data directory, apart from the session files the host gives it to read

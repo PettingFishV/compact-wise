@@ -83,8 +83,8 @@ A session whose only messages are unmarked English mail still counts as English.
 | Compaction engine | The one of the session's preset, then the agent's, then the global one. Without any, `compact_now` says it is inactive | `ctx.compact` |
 | Price | The table in core | `model.cost`, unless it is all zero |
 | Off | Headless and SDK runs, subagents | Print and JSON mode, subagents |
-| Only here | | `evercontext_recall` reads text from before a compaction; with `strategy: "handoff"` the handoff stands in for the summary |
-| Settings | The `evercontext` row's `config` | `settings.json#evercontext` |
+| Only here | | `compact_wise_recall` reads text from before a compaction; with `strategy: "handoff"` the handoff stands in for the summary |
+| Settings | The `compact-wise` row's `config` | `settings.json#compact-wise` |
 
 A message whose pasted part carries no mark cannot be told from typing, on either host. On Pi a message that another extension sends as the user looks typed in the history.
 
@@ -108,8 +108,8 @@ Whole conversations are one table of contract scenarios, run against the real ad
 | Who opened a turn | The origin of the prompt. A prompt typed into a running turn is remembered by its text, because it may open a turn of its own later |
 | `userTexts` | Only what a person typed: what Orca sends (agent mail, automation runs, notes about its own files), hook context, reminders, pasted blocks, command output, summaries and prompts submitted by plugins are removed. Of a slash command the arguments stay when they are more than one word, as in `/goal fix the build` |
 | New conversation | Told by the length of `$.session.messages()` at the first request |
-| `compact_now` and `/evercontext` | Registered at a terminal and in an Orca chat. Elsewhere nobody could answer, so they would only cost tokens |
-| `/evercontext now` | Answers at once and compacts a second later, because a compaction inside the command's own turn would wait for itself. The outcome is a toast |
+| `compact_now` and `/compact-wise` | Registered at a terminal and in an Orca chat. Elsewhere nobody could answer, so they would only cost tokens |
+| `/compact-wise now` | Answers at once and compacts a second later, because a compaction inside the command's own turn would wait for itself. The outcome is a toast |
 | Stop hooks | With `releaseStopHooks: true` a Stop hook that blocks is overruled while a compaction is queued. After a forced end that did not compact, the next end has to come by itself. Off by default |
 
 ## Measured host behaviour
@@ -152,14 +152,14 @@ LIVE_EVENTS=1 node tests/live/claude.js quiet   # one group, with the events the
 | How does a stop show? | `session.stop` with `source: 'user'` and `via: 'terminal'` or `'client'` comes first, then the compaction throws `API Error: Request was aborted.` `$.session.compact` rejects with `Compaction canceled.` | `session.stop` decides |
 | What happens to text typed into a running turn? | Terminal: `prompt.submit` comes at once with a `turnId`; if the turn does not take the text, it opens the next turn. Orca chat: `prompt.submit` comes after the turn has ended | In both the person takes over and no continuation is sent |
 | What happens to a message sent to an Orca chat while `/compact` runs? | `prompt.submit` comes 0.1 to 0.3 seconds after `$.command.run` has resolved. No event tells of it before, but `session.state` stays `busy`; without a message it turns `idle` within 0.1 seconds. A prompt submitted by a plugin in between runs after the message, and that plugin does not see its own `prompt.submit` (real model) | The continuation waits for `idle` |
-| What is `turn.start`'s text? | The same as in `prompt.submit`. A plugin's prompt has `The evercontext plugin sent a message: ` before it. A slash command is raw in `prompt.submit` and has `<command-name>` tags here and in the message list | Typed text can be matched by equality, once a command is put back in its typed form |
+| What is `turn.start`'s text? | The same as in `prompt.submit`. A plugin's prompt has `The compact-wise plugin sent a message: ` before it. A slash command is raw in `prompt.submit` and has `<command-name>` tags here and in the message list | Typed text can be matched by equality, once a command is put back in its typed form |
 | What does `$.session.messages()` list after a compaction? | The older messages stay, with one more that starts `This session is being continued`. An Orca chat adds the `/compact` line and its output | Fewer messages is no receipt; one more summary is |
 | What is `messageCount` at the first request? | 11 in a headless session, 12 at a terminal: it includes attachments and reminders | Not used to recognise a new conversation |
 | Do the summary request and `$.model.fork` raise `turn.step`? | No | Steps need no filter for compactions |
 | Can a mod overrule a Stop hook? | Yes, `preventContinuation` on `classic.Stop` ends the turn. Without it the host gives up after 9 blocks in a row | `releaseStopHooks` works |
 | What does a turn that ends in an API error report? | `turn.complete` with `isAborted: false` and reason `error` | It counts as an ordinary end, so a queued request still runs |
 | What if a `UserPromptSubmit` hook blocks a prompt? | `prompt.submit` was already raised, its result has `drop`, and no turn opens | The person has spoken: a queued request compacts and waits for them |
-| How do options reach a mod loaded with `--plugin-dir`? | From `pluginConfigs` in the settings, under `evercontext@inline` or `evercontext` | The live tests use it |
+| How do options reach a mod loaded with `--plugin-dir`? | From `pluginConfigs` in the settings, under `compact-wise@inline` or `compact-wise` | The live tests use it |
 
 ### Order of events on dsh and Pi
 
@@ -199,4 +199,4 @@ Limits of these measurements:
 
 ## Earlier plugins
 
-Evercontext replaces three separate plugins. The Pi plugin's history is here as the tag `history/pi`. The histories of the Claude Code and dsh plugins are in their own repositories.
+CompactWise replaces three separate plugins. The Pi plugin's history is here as the tag `history/pi`. The histories of the Claude Code and dsh plugins are in their own repositories.

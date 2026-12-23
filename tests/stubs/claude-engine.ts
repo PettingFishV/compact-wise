@@ -1,9 +1,9 @@
 import { mock } from 'claude-code/testing'
 import { memoryHost } from './claude-fs.js'
 
-export const DATA = '/home/u/.claude/evercontext'
+export const DATA = '/home/u/.claude/compact-wise'
 export const LOG = `${DATA}/log.jsonl`
-export const TOOL = 'mcp__evercontext__compact_now'
+export const TOOL = 'mcp__compact-wise__compact_now'
 
 type Row = { role: 'user' | 'assistant'; text: string; toolUses: never[] }
 const row = (role: Row['role'], text: string): Row => ({ role, text, toolUses: [] })
@@ -52,7 +52,7 @@ export function claudeEngine($: any, on: any, { env, isInteractive = true }: Opt
   on('session.end', () => ({ sessionId: world.id }))
   on('tool.register', (_: any, e: any) => {
     seen.tools.push(e.name)
-    return { value: { tool: `mcp__evercontext__${e.name}` } }
+    return { value: { tool: `mcp__compact-wise__${e.name}` } }
   })
   on('command.register', (_: any, e: any) => {
     seen.commands.push({ command: `+${e.name}` })

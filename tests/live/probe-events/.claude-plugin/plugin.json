@@ -1,5 +1,5 @@
 {
-  "name": "evercontext-events",
+  "name": "compact-wise-events",
   "version": "0.0.0",
   "description": "Writes the events of a session to PROBE_DIR for tests/live/claude.js"
 }

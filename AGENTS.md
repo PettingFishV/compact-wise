@@ -1,6 +1,6 @@
-# Evercontext: instructions for coding agents
+# CompactWise: instructions for coding agents
 
-Evercontext is one plugin for Claude Code, DeepSeek Harness (dsh) and Pi. It lets the model pick the moment to compact. Plain JavaScript with JSDoc types, no build step, no runtime dependencies. User docs: [README.md](./README.md). Internals and measured host behaviour: [docs/en/DESIGN.md](./docs/en/DESIGN.md).
+CompactWise is one plugin for Claude Code, DeepSeek Harness (dsh) and Pi. It lets the model pick the moment to compact. Plain JavaScript with JSDoc types, no build step, no runtime dependencies. User docs: [README.md](./README.md). Internals and measured host behaviour: [docs/en/DESIGN.md](./docs/en/DESIGN.md).
 
 ## Layout
 

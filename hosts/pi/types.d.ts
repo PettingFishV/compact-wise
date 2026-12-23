@@ -25,7 +25,7 @@ export interface Settings {
   images?: { blockImages?: boolean }
   thinkingBudgets?: object
   transport?: string
-  evercontext?: Record<string, unknown>
+  'compact-wise'?: Record<string, unknown>
 }
 export type CompactionSettings = { reserveTokens?: number; keepRecentTokens?: number }
 

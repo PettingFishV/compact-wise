@@ -1,5 +1,5 @@
 {
-  "name": "evercontext",
+  "name": "compact-wise",
   "version": "1.0.0-rc.2",
   "description": "Lets the model pick the moment to compact a long coding-agent session: a private question when the session goes quiet, a handoff it writes itself in the middle of a task. For Claude Code, DeepSeek Harness and Pi.",
   "type": "module",
@@ -35,13 +35,13 @@
   ],
   "license": "MIT OR Apache-2.0",
   "author": "w21180239",
-  "homepage": "https://github.com/w21180239/evercontext#readme",
+  "homepage": "https://github.com/w21180239/compact-wise#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/w21180239/evercontext.git"
+    "url": "git+https://github.com/w21180239/compact-wise.git"
   },
   "bugs": {
-    "url": "https://github.com/w21180239/evercontext/issues"
+    "url": "https://github.com/w21180239/compact-wise/issues"
   },
   "engines": {
     "node": ">=24"

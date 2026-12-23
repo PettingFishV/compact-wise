@@ -1,6 +1,6 @@
 # Contributing
 
-The most useful things you can send are bug reports with the `/evercontext` output, and cases where the model agreed to compact at a bad moment, with the `judge:compact` row from `log.jsonl`. Remove private text first: a row can name files and tasks, and handoffs hold your messages word for word.
+The most useful things you can send are bug reports with the `/compact-wise` output, and cases where the model agreed to compact at a bad moment, with the `judge:compact` row from `log.jsonl`. Remove private text first: a row can name files and tasks, and handoffs hold your messages word for word.
 
 ## Pull requests
 

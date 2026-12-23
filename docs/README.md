@@ -1,4 +1,4 @@
-# Evercontext documentation
+# CompactWise documentation
 
 Pick a language:
 

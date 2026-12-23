@@ -9,7 +9,7 @@ import { typedTexts } from '../typed-text.js'
 /** @typedef {import('./types.d.ts').Message} Message */
 /** @typedef {import('../../core/types.d.ts').CompactResult} CompactResult */
 
-export const NAME = 'evercontext'
+export const NAME = 'compact-wise'
 
 /** Defaults of @deepseek-ai/dsh-compaction-basic, for an engine that shows no config. */
 const HOST_RATIO = 0.8

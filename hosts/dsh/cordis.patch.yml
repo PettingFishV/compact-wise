@@ -1,5 +1,5 @@
 # Adds one row; the stock compaction engine keeps owning ctx.compaction.
-# Optional keys: dataDir (default $DSH_HOME/evercontext, else ~/.dsh/evercontext).
+# Optional keys: dataDir (default $DSH_HOME/compact-wise, else ~/.dsh/compact-wise).
 - insert:
-    - id: evercontext
-      name: evercontext
+    - id: compact-wise
+      name: compact-wise

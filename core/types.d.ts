@@ -176,7 +176,7 @@ export interface SessionControl {
   hostCompacted(event: { before?: number; after?: number; precompute?: boolean }): void
   /** For host-started compactions. */
   autoInstructions(): Promise<string | undefined>
-  /** /evercontext [now] */
+  /** /compact-wise [now] */
   command(arg: string): Promise<string>
   close(): void
 }

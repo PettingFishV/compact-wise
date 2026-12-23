@@ -10,16 +10,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { claudeEnv, dshPatch, piModels, runNamed, withSandbox, writeJson } from './sandbox.js'
 
-const REPO = 'w21180239/evercontext'
+const REPO = 'w21180239/compact-wise'
 
 /** @type {Record<string, (box: import('./sandbox.js').Sandbox) => Promise<string>>} each returns its log file */
 const HOSTS = {
   async claude({ home, mock, run }) {
     const env = { CLAUDE_CONFIG_DIR: path.join(home, '.claude') }
     await run(`claude plugin marketplace add ${REPO}`, env)
-    await run('claude plugin install evercontext@evercontext', env)
+    await run('claude plugin install compact-wise@compact-wise', env)
     await run('claude -p hello --model claude-sonnet-5-6', { ...env, ...claudeEnv(mock.url) })
-    return path.join(home, '.claude/evercontext/log.jsonl')
+    return path.join(home, '.claude/compact-wise/log.jsonl')
   },
 
   async dsh({ home, mock, run }) {
@@ -27,7 +27,7 @@ const HOSTS = {
     await run(`dsh plugin --profile headless add github:${REPO}`, env)
     writeJson(path.join(env.DSH_HOME, 'profiles/headless/cordis.patch.yml'), dshPatch(mock.url))
     await run('dsh headless hello', { ...env, MOCK_API_KEY: 'test-key' })
-    return path.join(env.DSH_HOME, 'evercontext/log.jsonl')
+    return path.join(env.DSH_HOME, 'compact-wise/log.jsonl')
   },
 
   async pi({ home, mock, run }) {
@@ -35,7 +35,7 @@ const HOSTS = {
     await run(`pi install git:github.com/${REPO}`, env)
     writeJson(path.join(env.PI_CODING_AGENT_DIR, 'models.json'), piModels(mock.url))
     await run('pi -p --provider mock --model mock-model --no-mcp hello', env)
-    return path.join(env.PI_CODING_AGENT_DIR, 'evercontext/log.jsonl')
+    return path.join(env.PI_CODING_AGENT_DIR, 'compact-wise/log.jsonl')
   },
 }
 

@@ -83,8 +83,8 @@ P 是一次压缩刚做完时的上下文大小。每条线都是在它之上的
 | 压缩引擎 | 先用会话 preset 的，再用 agent 的，最后用全局的。都没有时，`compact_now` 答复不可用 | `ctx.compact` |
 | 价格 | core 里的表 | `model.cost`，全为零时除外 |
 | 不工作的场合 | headless 和 SDK 运行、子代理 | print 和 JSON 模式、子代理 |
-| 独有 | | `evercontext_recall` 读取压缩前的原文；`strategy: "handoff"` 时用交接单代替摘要 |
-| 设置 | `evercontext` 行的 `config` | `settings.json#evercontext` |
+| 独有 | | `compact_wise_recall` 读取压缩前的原文；`strategy: "handoff"` 时用交接单代替摘要 |
+| 设置 | `compact-wise` 行的 `config` | `settings.json#compact-wise` |
 
 粘贴的部分如果没有标记，两家都分不出它和打字的区别。在 Pi 上，别的扩展以用户身份发的消息，在历史里看起来也像是打的。
 
@@ -108,8 +108,8 @@ P 是一次压缩刚做完时的上下文大小。每条线都是在它之上的
 | 谁开的这一轮 | 看提示词的来源。发进运行中一轮的提示词按文字记住，因为它之后可能自己开一轮 |
 | `userTexts` | 只有用户打的字：Orca 发的内容（agent 邮件、自动化运行、关于它自己文件的说明）、hook 上下文、提醒、粘贴块、命令输出、摘要和插件提交的提示词都去掉。斜杠命令的参数多于一个词时保留，例如 `/goal fix the build` |
 | 新对话 | 第一个请求时看 `$.session.messages()` 的长度 |
-| `compact_now` 和 `/evercontext` | 在终端和 Orca 聊天里注册。别处没有人能回应，注册了只是白花 token |
-| `/evercontext now` | 立刻回应，一秒后压缩，因为在命令自己的一轮里压缩会等自己。结果用 toast 显示 |
+| `compact_now` 和 `/compact-wise` | 在终端和 Orca 聊天里注册。别处没有人能回应，注册了只是白花 token |
+| `/compact-wise now` | 立刻回应，一秒后压缩，因为在命令自己的一轮里压缩会等自己。结果用 toast 显示 |
 | Stop hook | `releaseStopHooks: true` 时，如果有压缩在排队，阻止结束的 Stop hook 会被否决。强制结束后没压成，下一次就要等它自己结束。默认关闭 |
 
 ## 实测的宿主行为
@@ -152,14 +152,14 @@ LIVE_EVENTS=1 node tests/live/claude.js quiet   # 只跑一组，并显示宿主
 | 停止是什么样？ | 先来 `session.stop`，带 `source: 'user'` 和 `via: 'terminal'` 或 `'client'`，然后压缩抛出 `API Error: Request was aborted.`，`$.session.compact` 以 `Compaction canceled.` 拒绝 | 以 `session.stop` 为准 |
 | 发进运行中一轮的文字会怎样？ | 终端：`prompt.submit` 立刻到来，带 `turnId`；这一轮没有用上它，它就开下一轮。Orca 聊天：`prompt.submit` 在这一轮结束后才来 | 两种情况都由用户接手，不发续接 |
 | `/compact` 运行时发到 Orca 聊天的消息会怎样？ | `prompt.submit` 在 `$.command.run` 返回后 0.1 到 0.3 秒才来。之前没有事件报告它，但 `session.state` 一直是 `busy`；没有消息时 0.1 秒内变为 `idle`。插件在这中间提交的提示词排在这条消息之后，而且该插件看不到自己的 `prompt.submit`（真实模型） | 续接等到 `idle` |
-| `turn.start` 的文字是什么？ | 和 `prompt.submit` 里的一样。插件的提示词前面有 `The evercontext plugin sent a message: `。斜杠命令在 `prompt.submit` 里是原样，在这里和消息列表里带 `<command-name>` 标签 | 把命令还原成打字的样子后，可以按相等来匹配 |
+| `turn.start` 的文字是什么？ | 和 `prompt.submit` 里的一样。插件的提示词前面有 `The compact-wise plugin sent a message: `。斜杠命令在 `prompt.submit` 里是原样，在这里和消息列表里带 `<command-name>` 标签 | 把命令还原成打字的样子后，可以按相等来匹配 |
 | 压缩后 `$.session.messages()` 列出什么？ | 旧消息还在，多出一条以 `This session is being continued` 开头的。Orca 聊天还会加上 `/compact` 那行和它的输出 | 消息变少不能当回执，多一条摘要才能 |
 | 第一个请求的 `messageCount` 是多少？ | headless 会话 11，终端 12：附件和提醒也算在内 | 不用它判断新对话 |
 | 摘要请求和 `$.model.fork` 会触发 `turn.step` 吗？ | 不会 | 不需要为压缩过滤 step |
 | mod 能否决 Stop hook 吗？ | 能，在 `classic.Stop` 上返回 `preventContinuation` 会结束这一轮。不这样做，宿主在连续 9 次阻止后放弃 | `releaseStopHooks` 有效 |
 | 以 API 错误结束的一轮报告什么？ | `turn.complete`，`isAborted: false`，原因 `error` | 算正常结束，排队的请求照样执行 |
 | `UserPromptSubmit` hook 拦下提示词会怎样？ | `prompt.submit` 已经发出，结果里有 `drop`，不会开新的一轮 | 用户已经发话：排队的请求会压缩，然后等用户 |
-| 用 `--plugin-dir` 加载的 mod 怎么拿到选项？ | 从设置的 `pluginConfigs` 里，键是 `evercontext@inline` 或 `evercontext` | live 测试用的就是它 |
+| 用 `--plugin-dir` 加载的 mod 怎么拿到选项？ | 从设置的 `pluginConfigs` 里，键是 `compact-wise@inline` 或 `compact-wise` | live 测试用的就是它 |
 
 ### dsh 和 Pi 的事件顺序
 
@@ -199,4 +199,4 @@ LIVE_EVENTS=1 node tests/live/claude.js quiet   # 只跑一组，并显示宿主
 
 ## 之前的插件
 
-Evercontext 取代了三个独立的插件。Pi 插件的历史在这里，tag 是 `history/pi`。Claude Code 和 dsh 插件的历史在各自的仓库里。
+CompactWise 取代了三个独立的插件。Pi 插件的历史在这里，tag 是 `history/pi`。Claude Code 和 dsh 插件的历史在各自的仓库里。

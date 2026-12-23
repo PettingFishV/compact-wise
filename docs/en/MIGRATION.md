@@ -1,6 +1,6 @@
 # Migration
 
-From claude-code-self-compact, dsh-self-compact or pi-self-compact to Evercontext.
+From claude-code-self-compact, dsh-self-compact or pi-self-compact to CompactWise.
 
 Remove the old plugin before you install the new one. With both, the model sees two `compact_now` tools and two timers run. There is no compatibility code: old names and old settings keys are not read. To install from a local clone instead of GitHub, use the commands in the [README](../../README.md#from-a-local-clone).
 
@@ -21,13 +21,13 @@ Leave the old data directory where it is. Sessions compacted by the old plugin n
 
 | | Old | New |
 | --- | --- | --- |
-| Claude Code plugin | `self-compact@claude-code-self-compact` | `evercontext@evercontext` |
-| Claude Code tool, full name | `mcp__self-compact__compact_now` | `mcp__evercontext__compact_now` |
-| dsh package | `dsh-self-compact` | `evercontext` |
-| dsh row id | `self-compact` | `evercontext` |
-| Pi settings key | `selfCompact` | `evercontext` |
-| Pi command | `/self-compact` | `/evercontext`, now on Claude Code and dsh too |
-| Pi recall tool | `self_compact_recall` | `evercontext_recall` |
+| Claude Code plugin | `self-compact@claude-code-self-compact` | `compact-wise@compact-wise` |
+| Claude Code tool, full name | `mcp__self-compact__compact_now` | `mcp__compact-wise__compact_now` |
+| dsh package | `dsh-self-compact` | `compact-wise` |
+| dsh row id | `self-compact` | `compact-wise` |
+| Pi settings key | `selfCompact` | `compact-wise` |
+| Pi command | `/self-compact` | `/compact-wise`, now on Claude Code and dsh too |
+| Pi recall tool | `self_compact_recall` | `compact_wise_recall` |
 | Handoff field, Claude Code | `next` | `next_step` |
 
 If a permission rule, hook or instruction file names the old tool, change it there too.
@@ -36,25 +36,25 @@ If a permission rule, hook or instruction file names the old tool, change it the
 
 | Host | Old | New |
 | --- | --- | --- |
-| Claude Code | `~/.claude/self-compact` | `~/.claude/evercontext` |
-| dsh | `~/.dsh/self-compact` | `$DSH_HOME/evercontext`, by default `~/.dsh/evercontext` |
-| Pi | `<agent directory>/self-compact` | `<agent directory>/evercontext` |
+| Claude Code | `~/.claude/self-compact` | `~/.claude/compact-wise` |
+| dsh | `~/.dsh/self-compact` | `$DSH_HOME/compact-wise`, by default `~/.dsh/compact-wise` |
+| Pi | `<agent directory>/self-compact` | `<agent directory>/compact-wise` |
 
-Only `profile.json`, the learned sizes, is worth copying. Its format is the same. Without it each project learns again, and trusts its own estimate after three compactions. Do not copy the logs: the row names differ. Run only the lines for the hosts you have. If `DSH_HOME` is set, the dsh target is `$DSH_HOME/evercontext`. The Claude Code target is the same for every `CLAUDE_CONFIG_DIR`.
+Only `profile.json`, the learned sizes, is worth copying. Its format is the same. Without it each project learns again, and trusts its own estimate after three compactions. Do not copy the logs: the row names differ. Run only the lines for the hosts you have. If `DSH_HOME` is set, the dsh target is `$DSH_HOME/compact-wise`. The Claude Code target is the same for every `CLAUDE_CONFIG_DIR`.
 
 ```sh
-mkdir -p ~/.claude/evercontext && cp ~/.claude/self-compact/profile.json ~/.claude/evercontext/
-mkdir -p ~/.dsh/evercontext && cp ~/.dsh/self-compact/profile.json ~/.dsh/evercontext/
-mkdir -p ~/.pi/agent/evercontext && cp ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
+mkdir -p ~/.claude/compact-wise && cp ~/.claude/self-compact/profile.json ~/.claude/compact-wise/
+mkdir -p ~/.dsh/compact-wise && cp ~/.dsh/self-compact/profile.json ~/.dsh/compact-wise/
+mkdir -p ~/.pi/agent/compact-wise && cp ~/.pi/agent/self-compact/profile.json ~/.pi/agent/compact-wise/
 ```
 
 In PowerShell, where `mkdir` fails on a directory that exists and the copy is then skipped:
 
 ```powershell
-New-Item -ItemType Directory -Force ~/.claude/evercontext, ~/.dsh/evercontext, ~/.pi/agent/evercontext | Out-Null
-Copy-Item ~/.claude/self-compact/profile.json ~/.claude/evercontext/
-Copy-Item ~/.dsh/self-compact/profile.json ~/.dsh/evercontext/
-Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
+New-Item -ItemType Directory -Force ~/.claude/compact-wise, ~/.dsh/compact-wise, ~/.pi/agent/compact-wise | Out-Null
+Copy-Item ~/.claude/self-compact/profile.json ~/.claude/compact-wise/
+Copy-Item ~/.dsh/self-compact/profile.json ~/.dsh/compact-wise/
+Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/compact-wise/
 ```
 
 ## Claude Code
@@ -62,14 +62,14 @@ Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
 ```sh
 claude plugin uninstall self-compact@claude-code-self-compact
 claude plugin marketplace remove claude-code-self-compact
-claude plugin marketplace add w21180239/evercontext
-claude plugin install evercontext@evercontext
+claude plugin marketplace add w21180239/compact-wise
+claude plugin install compact-wise@compact-wise
 ```
 
 Uninstalling deletes the old settings. Take their values from your copy of `settings.json`, under `pluginConfigs`, and set them again under the new names. All values are strings here:
 
 ```sh
-echo '{"language": "zh"}' | claude plugin configure evercontext@evercontext --values-stdin
+echo '{"language": "zh"}' | claude plugin configure compact-wise@compact-wise --values-stdin
 ```
 
 | Old setting | New setting |
@@ -82,18 +82,18 @@ echo '{"language": "zh"}' | claude plugin configure evercontext@evercontext --va
 
 The old plugin can be installed in user and in project scope at once. `claude plugin list` shows one entry with its scope for each. The first command above removes only the one in user scope. Remove the other in its project: `claude plugin uninstall self-compact@claude-code-self-compact --scope project`.
 
-If you use several configuration directories, repeat all the steps, settings included, with `CLAUDE_CONFIG_DIR` set to each. Where these directories share one `plugins` directory through a link, the second uninstall fails with "not found in installed plugins". Then delete the old plugin's entries from `enabledPlugins`, `extraKnownMarketplaces` and `pluginConfigs` in that `settings.json` by hand, and go on with the two commands that install Evercontext.
+If you use several configuration directories, repeat all the steps, settings included, with `CLAUDE_CONFIG_DIR` set to each. Where these directories share one `plugins` directory through a link, the second uninstall fails with "not found in installed plugins". Then delete the old plugin's entries from `enabledPlugins`, `extraKnownMarketplaces` and `pluginConfigs` in that `settings.json` by hand, and go on with the two commands that install CompactWise.
 
 ## dsh
 
-Evercontext needs dsh 0.3.0-alpha.1 or later, and `dsh plugin` needs pnpm on `PATH`. dsh-self-compact also ran on 0.2.2.
+CompactWise needs dsh 0.3.0-alpha.1 or later, and `dsh plugin` needs pnpm on `PATH`. dsh-self-compact also ran on 0.2.2.
 
 ```sh
 dsh plugin --profile <name> remove dsh-self-compact
-dsh plugin --profile <name> add github:w21180239/evercontext
+dsh plugin --profile <name> add github:w21180239/compact-wise
 ```
 
-Do this for each profile. In its `cordis.patch.yml`, change `id: self-compact` to `id: evercontext`, then restart dsh. Settings in a row that still has the old id are ignored.
+Do this for each profile. In its `cordis.patch.yml`, change `id: self-compact` to `id: compact-wise`, then restart dsh. Settings in a row that still has the old id are ignored.
 
 | Old setting | New setting |
 | --- | --- |
@@ -108,22 +108,22 @@ An invalid value no longer stops the plugin from loading: the default is used an
 
 ```sh
 pi remove <old source>
-pi install git:github.com/w21180239/evercontext
+pi install git:github.com/w21180239/compact-wise
 ```
 
-`pi list` shows the old source. If it is listed for a project, run `pi remove -l --approve <old source>` there. In `settings.json` rename the key `selfCompact` to `evercontext`. All keys inside it keep their names, meanings and defaults, except that `language` now also names the chat language. Restart Pi.
+`pi list` shows the old source. If it is listed for a project, run `pi remove -l --approve <old source>` there. In `settings.json` rename the key `selfCompact` to `compact-wise`. All keys inside it keep their names, meanings and defaults, except that `language` now also names the chat language. Restart Pi.
 
 A request to compact a small context now opens a dialog. The old plugin checked the wording of your message.
 
 ## Check
 
 1. The host lists only the new plugin: `claude plugin list`, `dsh plugin --profile <name> list`, `pi list`.
-2. In a new session, `/evercontext` shows the lines, and the model names exactly one `compact_now` tool.
+2. In a new session, `/compact-wise` shows the lines, and the model names exactly one `compact_now` tool.
 3. `log.jsonl` in the new directory has a `loaded` row, and the old log no longer grows.
 
 ## Going back
 
-Close all sessions, uninstall Evercontext as the [README](../../README.md#uninstall) says, restore the files you copied in every configuration directory and profile, and then:
+Close all sessions, uninstall CompactWise as the [README](../../README.md#uninstall) says, restore the files you copied in every configuration directory and profile, and then:
 
 | Host | Command |
 | --- | --- |

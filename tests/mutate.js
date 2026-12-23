@@ -11,7 +11,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), 'evercontext-mutate-'))
+const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), 'compact-wise-mutate-'))
 const PARALLEL = 4
 
 /** @type {[file: string, old: string, broken: string][]} */

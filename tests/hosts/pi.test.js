@@ -40,7 +40,7 @@ async function open(t, o) {
       return text
     },
     async lines() {
-      await pi.commands.get('evercontext').handler('', pi.ctx)
+      await pi.commands.get('compact-wise').handler('', pi.ctx)
       return pi.shown.at(-1) ?? ''
     },
   }
@@ -60,21 +60,21 @@ test('without dataDir the log goes under the agent directory', async (t) => {
   const old = process.env.PI_CODING_AGENT_DIR
   t.after(() => { if (old === undefined) delete process.env.PI_CODING_AGENT_DIR; else process.env.PI_CODING_AGENT_DIR = old })
   process.env.PI_CODING_AGENT_DIR = world.dir
-  await startPi(world, { settings: { evercontext: { dataDir: '' } } })
-  assert.equal(JSON.parse(await world.read('evercontext/log.jsonl')).host, 'pi')
+  await startPi(world, { settings: { 'compact-wise': { dataDir: '' } } })
+  assert.equal(JSON.parse(await world.read('compact-wise/log.jsonl')).host, 'pi')
 })
 
 test('Pi\'s own invalid settings keep their defaults and are reported', async (t) => {
   const own = { strategy: 'handof', recall: 'no', status: 1 }
-  const { pi, turn, rows, logged } = await open(t, { settings: { evercontext: own } })
-  assert.ok(pi.tools.has('evercontext_recall'))
+  const { pi, turn, rows, logged } = await open(t, { settings: { 'compact-wise': own } })
+  assert.ok(pi.tools.has('compact_wise_recall'))
   await turn(150_000)
   await logged('config-invalid')
   assert.deepEqual((await rows()).find((row) => row.result === 'config-invalid').keys, Object.keys(own))
 })
 
 test('where the process ends with the turn, in a pi-subagents child, or when off, nothing is registered', async (t) => {
-  for (const o of /** @type {const} */ ([{ mode: 'print' }, { mode: 'json' }, { child: true }, { settings: { evercontext: { enabled: false } } }])) {
+  for (const o of /** @type {const} */ ([{ mode: 'print' }, { mode: 'json' }, { child: true }, { settings: { 'compact-wise': { enabled: false } } }])) {
     await t.test(JSON.stringify(o), async (t2) => {
       const { pi, turn, world, rows } = await open(t2, o)
       assert.equal(pi.tools.size + pi.commands.size, 0)
@@ -93,15 +93,15 @@ test('an RPC client counts as interactive', async (t) => {
 })
 
 test('tools missing from the restored set are switched on, the others stay', async (t) => {
-  for (const [activeTools, now] of [[['read', 'bash'], ['read', 'bash', 'compact_now', 'evercontext_recall']], [['read', 'compact_now'], ['read', 'compact_now', 'evercontext_recall']]]) {
+  for (const [activeTools, now] of [[['read', 'bash'], ['read', 'bash', 'compact_now', 'compact_wise_recall']], [['read', 'compact_now'], ['read', 'compact_now', 'compact_wise_recall']]]) {
     await t.test(activeTools.join(), async (t2) => assert.deepEqual((await open(t2, { activeTools })).pi.activeTools, now))
   }
 })
 
 test('recall: false leaves the tool out, and the session file is named instead', async (t) => {
-  const { pi, queue, world, logged } = await open(t, { settings: { evercontext: { recall: false } } })
+  const { pi, queue, world, logged } = await open(t, { settings: { 'compact-wise': { recall: false } } })
   assert.deepEqual([...pi.tools.keys()], ['compact_now'])
-  assert.equal(pi.activeTools.includes('evercontext_recall'), false)
+  assert.equal(pi.activeTools.includes('compact_wise_recall'), false)
   await queue()
   await world.pass(SETTLE_MS)
   await logged('continued')
@@ -113,7 +113,7 @@ test('the continuation names the recall tool, and the start of its run is the re
   await queue()
   await world.pass(SETTLE_MS)
   await logged('continued')
-  assert.match(world.submitted[0], /evercontext_recall/)
+  assert.match(world.submitted[0], /compact_wise_recall/)
   await world.pass(30_000)
   assert.equal((await rows()).some((row) => row.result === 'error'), false)
 })
@@ -153,7 +153,7 @@ test('right after a compaction the size is unknown', async (t) => {
 test('the status shows in the footer, unless switched off', async (t) => {
   for (const [status, isShown] of /** @type {const} */ ([[true, true], [false, false]])) {
     await t.test(String(status), async (t2) => {
-      const { turn, pi } = await open(t2, { settings: { evercontext: { status } } })
+      const { turn, pi } = await open(t2, { settings: { 'compact-wise': { status } } })
       await turn(60_000)
       assert.equal(pi.statuses.length > 0, isShown)
     })
@@ -177,7 +177,7 @@ test('the question is the last request, its answer and one message', async (t) =
   assert.equal(options.reasoning, 'high')
   assert.equal(options.disableContinuation, true)
   assert.deepEqual((await rows()).find((row) => row.result === 'judge:wait').cost, { input: 10, cacheRead: 900, cacheWrite: 0, output: 5 })
-  assert.deepEqual(pi.usageRows.map((/** @type {any} */ row) => [row.kind, row.model]), [['evercontext-judge', 'big']])
+  assert.deepEqual(pi.usageRows.map((/** @type {any} */ row) => [row.kind, row.model]), [['compact-wise-judge', 'big']])
 })
 
 test('an answer that was cut off is a failure, not a verdict', async (t) => {
@@ -427,12 +427,12 @@ test('below the floor the person is asked, where Pi can ask', async (t) => {
   }
 })
 
-test('/evercontext shows the lines, and with now compacts', async (t) => {
+test('/compact-wise shows the lines, and with now compacts', async (t) => {
   const { pi, turn, world, lines } = await open(t)
   await turn(150_000)
   assert.match(await lines(), /150k/)
   assert.equal(world.compacted.length, 0)
-  await pi.commands.get('evercontext').handler('now', pi.ctx)
+  await pi.commands.get('compact-wise').handler('now', pi.ctx)
   assert.equal(world.compacted.length, 1)
 })
 
@@ -448,7 +448,7 @@ test('Pi gets the handoff as instructions', async (t) => {
 })
 
 test('with strategy handoff the handoff is the summary; a quiet compaction keeps Pi\'s', async (t) => {
-  const settings = { evercontext: { strategy: 'handoff' } }
+  const settings = { 'compact-wise': { strategy: 'handoff' } }
   const summaryOf = (/** @type {Awaited<ReturnType<typeof startPi>>} */ pi) => pi.entries.find((entry) => entry.type === 'compaction')?.summary ?? ''
   await t.test('compact_now', async (t2) => {
     const { pi, queue, world, rows, logged } = await open(t2, { settings })
@@ -554,7 +554,7 @@ const HISTORY = [
   { type: 'message', id: 'a3', timestamp: 'T3', message: { role: 'system', content: 'port of the prompt' } },
   { type: 'compaction', id: 'a4', timestamp: 'T4', summary: 'The port is set.' },
   { type: 'custom_message', id: 'a5', timestamp: 'T5', customType: 'other', content: 'port note' },
-  { type: 'custom_message', id: 'a6', timestamp: 'T6', customType: 'evercontext-note', content: 'port of ours' },
+  { type: 'custom_message', id: 'a6', timestamp: 'T6', customType: 'compact-wise-note', content: 'port of ours' },
 ]
 
 test('recall finds words in any case, in what the model could have seen', () => {
@@ -591,6 +591,6 @@ test('the recall tool reads the whole session', async (t) => {
   const { pi, turn } = await open(t)
   await turn(60_000)
   await pi.hostCompacts(40_000)
-  const found = await pi.tools.get('evercontext_recall')?.execute('c1', { query: 'please go on' }, undefined, undefined, pi.ctx)
+  const found = await pi.tools.get('compact_wise_recall')?.execute('c1', { query: 'please go on' }, undefined, undefined, pi.ctx)
   assert.match(found?.content[0].text ?? '', /^1 matches/)
 })

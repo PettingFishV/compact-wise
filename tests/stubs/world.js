@@ -26,7 +26,7 @@ export const WAIT = 'WAIT: mid-debug'
 
 /** @param {import('node:test').TestContext} t */
 export async function createWorld(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'evercontext-'))
+  const dir = await mkdtemp(join(tmpdir(), 'compact-wise-'))
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 0, 1) })
   t.after(async () => {
     // A row still on its way would make the directory come back.

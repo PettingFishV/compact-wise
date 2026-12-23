@@ -1,7 +1,7 @@
 // @ts-nocheck -- uses host APIs that hosts/hosts.d.ts leaves out
 import fs from 'node:fs'
 
-export const name = 'evercontext-record'
+export const name = 'compact-wise-record'
 export const inject = ['agents']
 
 const record = (event) => fs.appendFileSync(process.env.RECORD_OUT, `${JSON.stringify({ at: Date.now(), event })}\n`)

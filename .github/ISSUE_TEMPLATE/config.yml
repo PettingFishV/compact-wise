@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and ideas
-    url: https://github.com/w21180239/evercontext/discussions
+    url: https://github.com/w21180239/compact-wise/discussions
     about: Usage questions and general discussion
   - name: Security vulnerability
-    url: https://github.com/w21180239/evercontext/security/advisories/new
+    url: https://github.com/w21180239/compact-wise/security/advisories/new
     about: Report in private, not in a public issue

@@ -3,7 +3,7 @@
 
 /** @typedef {import('./types.d.ts').Entry} Entry */
 
-export const RECALL = 'evercontext_recall'
+export const RECALL = 'compact_wise_recall'
 const SHOWN = 160
 const AROUND = 360
 const ENTRY_CAP = 6_000
@@ -24,7 +24,7 @@ function recordsOf(entries) {
       return record(message.role === 'toolResult' ? `toolResult:${message.toolName ?? ''}` : message.role, textOf(message.content))
     }
     if (type === 'compaction' || type === 'branch_summary') return record(type, summary ?? '')
-    if (type === 'custom_message' && !customType.startsWith('evercontext')) return record(`custom:${customType}`, textOf(content))
+    if (type === 'custom_message' && !customType.startsWith('compact-wise')) return record(`custom:${customType}`, textOf(content))
     return []
   })
 }
@@ -77,7 +77,7 @@ export function recall(entries, { query, entry_id: entryId, limit, offset }) {
 /** @type {Omit<import('./types.d.ts').Tool, 'execute'>} */
 export const recallTool = {
   name: RECALL,
-  label: 'Evercontext recall',
+  label: 'CompactWise recall',
   description: 'Search the full history of this session, text from before compactions included. Give a query, or an entry_id from an earlier result to read that entry.',
   promptSnippet: 'Search this session\'s history, also what was compacted away',
   promptGuidelines: [`After a compaction, look up exact errors, numbers, paths and commands with ${RECALL} instead of guessing or redoing the work.`],

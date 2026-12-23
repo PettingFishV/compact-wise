@@ -587,10 +587,10 @@ test('a denied tool call carries no line; the next result does', async ($, on) =
 
 // What a person sees
 
-test('/evercontext shows the sizes against the compaction window', async ($, on) => {
+test('/compact-wise shows the sizes against the compaction window', async ($, on) => {
   const engine = await begin($, on)
   engine.talk.world.maxTokens = 400_000
-  const { text } = await $.command.run({ command: 'evercontext', args: '' } as never)
+  const { text } = await $.command.run({ command: 'compact-wise', args: '' } as never)
   expect(text).toContain('40k')
   expect(text).toContain('400k')
 })
@@ -599,7 +599,7 @@ test('the first request of a new conversation sets the lines; that of a resumed 
   const engine = claudeEngine($, on)
   await engine.start()
   await turn(engine, 40_000)
-  const lines = async () => (await $.command.run({ command: 'evercontext', args: '' } as never)).text
+  const lines = async () => (await $.command.run({ command: 'compact-wise', args: '' } as never)).text
   expect(await lines()).toContain('compaction 65k')
   engine.talk.world.id = 's2'
   engine.talk.world.rows = Array(5).fill({ role: 'user', text: 'old', toolUses: [] })
@@ -607,11 +607,11 @@ test('the first request of a new conversation sets the lines; that of a resumed 
   expect(await lines()).toContain('compaction 90k')
 })
 
-test('/evercontext now answers first, then compacts and says so', async ($, on) => {
+test('/compact-wise now answers first, then compacts and says so', async ($, on) => {
   const engine = await begin($, on)
   const { talk } = engine
   await turn(engine, LARGE)
-  const { text } = await $.command.run({ command: 'evercontext', args: ' NOW ' } as never)
+  const { text } = await $.command.run({ command: 'compact-wise', args: ' NOW ' } as never)
   expect(text).toBeTruthy()
   expect(talk.seen.compactions).toEqual([])
   await talk.wait(2_000)
@@ -644,7 +644,7 @@ test('the status shows a queued request and clears after it', async ($, on) => {
 
 test('language=zh shows Chinese texts', { options: { language: 'zh' } }, async ($, on) => {
   await begin($, on)
-  const { text } = await $.command.run({ command: 'evercontext', args: '' } as never)
+  const { text } = await $.command.run({ command: 'compact-wise', args: '' } as never)
   expect(text).toMatch(IS_CHINESE)
 })
 

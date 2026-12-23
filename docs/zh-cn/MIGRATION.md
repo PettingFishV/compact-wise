@@ -1,6 +1,6 @@
 # 迁移
 
-从 claude-code-self-compact、dsh-self-compact 或 pi-self-compact 换到 Evercontext。
+从 claude-code-self-compact、dsh-self-compact 或 pi-self-compact 换到 CompactWise。
 
 先卸旧的，再装新的。两个都在时，模型会看到两个 `compact_now`，也会有两套计时器。没有兼容代码：旧名字和旧设置键都不会读。不从 GitHub 而从本地克隆安装时，命令见 [README](../../README.zh-cn.md#从本地克隆安装)。
 
@@ -21,13 +21,13 @@
 
 | | 旧 | 新 |
 | --- | --- | --- |
-| Claude Code 插件 | `self-compact@claude-code-self-compact` | `evercontext@evercontext` |
-| Claude Code 工具全名 | `mcp__self-compact__compact_now` | `mcp__evercontext__compact_now` |
-| dsh 包名 | `dsh-self-compact` | `evercontext` |
-| dsh 行 id | `self-compact` | `evercontext` |
-| Pi 设置键 | `selfCompact` | `evercontext` |
-| Pi 命令 | `/self-compact` | `/evercontext`，Claude Code 和 dsh 现在也有 |
-| Pi 回查工具 | `self_compact_recall` | `evercontext_recall` |
+| Claude Code 插件 | `self-compact@claude-code-self-compact` | `compact-wise@compact-wise` |
+| Claude Code 工具全名 | `mcp__self-compact__compact_now` | `mcp__compact-wise__compact_now` |
+| dsh 包名 | `dsh-self-compact` | `compact-wise` |
+| dsh 行 id | `self-compact` | `compact-wise` |
+| Pi 设置键 | `selfCompact` | `compact-wise` |
+| Pi 命令 | `/self-compact` | `/compact-wise`，Claude Code 和 dsh 现在也有 |
+| Pi 回查工具 | `self_compact_recall` | `compact_wise_recall` |
 | 交接单字段（Claude Code） | `next` | `next_step` |
 
 权限规则、hook 或指令文件里写了旧工具名的，也要一起改。
@@ -36,25 +36,25 @@
 
 | 宿主 | 旧 | 新 |
 | --- | --- | --- |
-| Claude Code | `~/.claude/self-compact` | `~/.claude/evercontext` |
-| dsh | `~/.dsh/self-compact` | `$DSH_HOME/evercontext`，默认 `~/.dsh/evercontext` |
-| Pi | `<agent 目录>/self-compact` | `<agent 目录>/evercontext` |
+| Claude Code | `~/.claude/self-compact` | `~/.claude/compact-wise` |
+| dsh | `~/.dsh/self-compact` | `$DSH_HOME/compact-wise`，默认 `~/.dsh/compact-wise` |
+| Pi | `<agent 目录>/self-compact` | `<agent 目录>/compact-wise` |
 
-值得复制的只有 `profile.json`，也就是学到的大小，格式没变。不复制也行，每个项目会重新学，压缩三次后开始采信自己的估计。日志不要复制，记录的名字不一样。只运行你装了的宿主那几行。设了 `DSH_HOME` 时，dsh 的目标目录是 `$DSH_HOME/evercontext`。Claude Code 的目标目录不随 `CLAUDE_CONFIG_DIR` 变。
+值得复制的只有 `profile.json`，也就是学到的大小，格式没变。不复制也行，每个项目会重新学，压缩三次后开始采信自己的估计。日志不要复制，记录的名字不一样。只运行你装了的宿主那几行。设了 `DSH_HOME` 时，dsh 的目标目录是 `$DSH_HOME/compact-wise`。Claude Code 的目标目录不随 `CLAUDE_CONFIG_DIR` 变。
 
 ```sh
-mkdir -p ~/.claude/evercontext && cp ~/.claude/self-compact/profile.json ~/.claude/evercontext/
-mkdir -p ~/.dsh/evercontext && cp ~/.dsh/self-compact/profile.json ~/.dsh/evercontext/
-mkdir -p ~/.pi/agent/evercontext && cp ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
+mkdir -p ~/.claude/compact-wise && cp ~/.claude/self-compact/profile.json ~/.claude/compact-wise/
+mkdir -p ~/.dsh/compact-wise && cp ~/.dsh/self-compact/profile.json ~/.dsh/compact-wise/
+mkdir -p ~/.pi/agent/compact-wise && cp ~/.pi/agent/self-compact/profile.json ~/.pi/agent/compact-wise/
 ```
 
 PowerShell 的 `mkdir` 遇到已有目录会报错，后面的复制也就跳过了，所以改用：
 
 ```powershell
-New-Item -ItemType Directory -Force ~/.claude/evercontext, ~/.dsh/evercontext, ~/.pi/agent/evercontext | Out-Null
-Copy-Item ~/.claude/self-compact/profile.json ~/.claude/evercontext/
-Copy-Item ~/.dsh/self-compact/profile.json ~/.dsh/evercontext/
-Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
+New-Item -ItemType Directory -Force ~/.claude/compact-wise, ~/.dsh/compact-wise, ~/.pi/agent/compact-wise | Out-Null
+Copy-Item ~/.claude/self-compact/profile.json ~/.claude/compact-wise/
+Copy-Item ~/.dsh/self-compact/profile.json ~/.dsh/compact-wise/
+Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/compact-wise/
 ```
 
 ## Claude Code
@@ -62,14 +62,14 @@ Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/evercontext/
 ```sh
 claude plugin uninstall self-compact@claude-code-self-compact
 claude plugin marketplace remove claude-code-self-compact
-claude plugin marketplace add w21180239/evercontext
-claude plugin install evercontext@evercontext
+claude plugin marketplace add w21180239/compact-wise
+claude plugin install compact-wise@compact-wise
 ```
 
 卸载会删掉旧设置。到之前复制的 `settings.json` 里，从 `pluginConfigs` 找到原来的值，用新名字重新设一遍。这里的值都写成字符串：
 
 ```sh
-echo '{"language": "zh"}' | claude plugin configure evercontext@evercontext --values-stdin
+echo '{"language": "zh"}' | claude plugin configure compact-wise@compact-wise --values-stdin
 ```
 
 | 旧设置 | 新设置 |
@@ -82,18 +82,18 @@ echo '{"language": "zh"}' | claude plugin configure evercontext@evercontext --va
 
 旧插件可能同时装在 user 和 project 两个范围，`claude plugin list` 会各列一条，并写明范围。上面第一条命令只卸 user 范围的，另一个要到它的项目里卸：`claude plugin uninstall self-compact@claude-code-self-compact --scope project`。
 
-有多个配置目录时，把 `CLAUDE_CONFIG_DIR` 依次设为每一个，重复以上全部步骤，包括设置。如果这些目录通过链接共用一个 `plugins` 目录，第二次卸载会报 “not found in installed plugins”。这时手动编辑那个 `settings.json`，从 `enabledPlugins`、`extraKnownMarketplaces` 和 `pluginConfigs` 里删掉旧插件的条目，再接着运行安装 Evercontext 的两条命令。
+有多个配置目录时，把 `CLAUDE_CONFIG_DIR` 依次设为每一个，重复以上全部步骤，包括设置。如果这些目录通过链接共用一个 `plugins` 目录，第二次卸载会报 “not found in installed plugins”。这时手动编辑那个 `settings.json`，从 `enabledPlugins`、`extraKnownMarketplaces` 和 `pluginConfigs` 里删掉旧插件的条目，再接着运行安装 CompactWise 的两条命令。
 
 ## dsh
 
-Evercontext 需要 dsh 0.3.0-alpha.1 或更新，`dsh plugin` 需要 `PATH` 里有 pnpm。dsh-self-compact 在 0.2.2 上也能用。
+CompactWise 需要 dsh 0.3.0-alpha.1 或更新，`dsh plugin` 需要 `PATH` 里有 pnpm。dsh-self-compact 在 0.2.2 上也能用。
 
 ```sh
 dsh plugin --profile <name> remove dsh-self-compact
-dsh plugin --profile <name> add github:w21180239/evercontext
+dsh plugin --profile <name> add github:w21180239/compact-wise
 ```
 
-每个 profile 都做一遍。把 `cordis.patch.yml` 里的 `id: self-compact` 改成 `id: evercontext`，然后重启 dsh。行 id 没改的话，里面的设置不会生效。
+每个 profile 都做一遍。把 `cordis.patch.yml` 里的 `id: self-compact` 改成 `id: compact-wise`，然后重启 dsh。行 id 没改的话，里面的设置不会生效。
 
 | 旧设置 | 新设置 |
 | --- | --- |
@@ -108,22 +108,22 @@ dsh plugin --profile <name> add github:w21180239/evercontext
 
 ```sh
 pi remove <旧来源>
-pi install git:github.com/w21180239/evercontext
+pi install git:github.com/w21180239/compact-wise
 ```
 
-`pi list` 会显示旧来源。如果它列在某个项目下，就在那个项目里运行 `pi remove -l --approve <旧来源>`。把 `settings.json` 里的 `selfCompact` 改名为 `evercontext`。里面各个键的名字、含义和默认值都不变，只有 `language` 现在也指定对话语言。然后重启 Pi。
+`pi list` 会显示旧来源。如果它列在某个项目下，就在那个项目里运行 `pi remove -l --approve <旧来源>`。把 `settings.json` 里的 `selfCompact` 改名为 `compact-wise`。里面各个键的名字、含义和默认值都不变，只有 `language` 现在也指定对话语言。然后重启 Pi。
 
 上下文还小时要求压缩，现在会弹对话框确认。旧插件是核对你消息里的措辞。
 
 ## 检查
 
 1. 宿主只列出新插件：`claude plugin list`、`dsh plugin --profile <name> list`、`pi list`。
-2. 开一个新会话，`/evercontext` 能显示各条线，模型说得出恰好一个 `compact_now`。
+2. 开一个新会话，`/compact-wise` 能显示各条线，模型说得出恰好一个 `compact_now`。
 3. 新目录的 `log.jsonl` 有 `loaded` 行，旧日志不再增长。
 
 ## 退回
 
-关掉所有会话，按 [README](../../README.zh-cn.md#卸载) 卸载 Evercontext，把每个配置目录和 profile 里复制过的文件恢复原样，然后：
+关掉所有会话，按 [README](../../README.zh-cn.md#卸载) 卸载 CompactWise，把每个配置目录和 profile 里复制过的文件恢复原样，然后：
 
 | 宿主 | 命令 |
 | --- | --- |

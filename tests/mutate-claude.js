@@ -12,7 +12,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), 'evercontext-mutate-'))
+const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), 'compact-wise-mutate-'))
 const DIR = path.join(SCRATCH, 'plugin')
 const HOME = path.join(SCRATCH, 'home')
 

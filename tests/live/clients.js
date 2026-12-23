@@ -43,11 +43,11 @@ export async function startDsh({ root, home, work, mock, start }, { quietAfterMi
   const app = web ? 'web' : 'acp'
   const DSH_HOME = path.join(home, '.dsh')
   const profile = path.join(DSH_HOME, 'profiles', app)
-  const dataDir = path.join(DSH_HOME, 'evercontext')
+  const dataDir = path.join(DSH_HOME, 'compact-wise')
   const record = path.join(root, 'events.jsonl')
   seedProfile(dataDir, work)
   /** @type {Record<string, string>} */
-  const links = { evercontext: REPO, 'evercontext-record': path.join(HERE, 'record-dsh'), ...(web ? { 'evercontext-web': path.join(HERE, 'web-dsh') } : {}) }
+  const links = { 'compact-wise': REPO, 'compact-wise-record': path.join(HERE, 'record-dsh'), ...(web ? { 'compact-wise-web': path.join(HERE, 'web-dsh') } : {}) }
   writeJson(path.join(profile, 'package.json'), {
     name: `dsh-profile-${app}`,
     private: true,
@@ -63,7 +63,7 @@ export async function startDsh({ root, home, work, mock, start }, { quietAfterMi
     ...dshPatch(mock.url),
     // This app does not read the default model.
     ...(web ? [] : [{ id: 'acp', config: { provider: 'mock', model: 'mock-model' } }]),
-    { id: 'evercontext', config: { quietAfterMin } },
+    { id: 'compact-wise', config: { quietAfterMin } },
   ])
 
   const child = start(`dsh --profile ${app}${web ? ' --no-open --port 0' : ''}`, { DSH_HOME, MOCK_API_KEY: 'test-key', DSH_PERMISSION_MODE: 'danger-full-access', RECORD_OUT: record })
@@ -124,12 +124,12 @@ export async function startDsh({ root, home, work, mock, start }, { quietAfterMi
 /** RPC mode. @param {import('./sandbox.js').Sandbox} box @param {Options} options @returns {Promise<Client>} */
 export async function startPi({ root, home, work, mock, start }, { quietAfterMin }) {
   const agentDir = path.join(home, '.pi/agent')
-  const dataDir = path.join(agentDir, 'evercontext')
+  const dataDir = path.join(agentDir, 'compact-wise')
   const record = path.join(root, 'events.jsonl')
   seedProfile(dataDir, work)
   writeJson(path.join(agentDir, 'models.json'), piModels(mock.url))
   // Small enough that a short session has something to summarize.
-  writeJson(path.join(agentDir, 'settings.json'), { packages: [REPO], compaction: { keepRecentTokens: 100 }, evercontext: { quietAfterMin } })
+  writeJson(path.join(agentDir, 'settings.json'), { packages: [REPO], compaction: { keepRecentTokens: 100 }, 'compact-wise': { quietAfterMin } })
   const child = start(`pi --mode rpc --provider mock --model mock-model --no-mcp -e "${path.join(HERE, 'record-pi.js')}"`, { PI_CODING_AGENT_DIR: agentDir, RECORD_OUT: record })
   let failures = ''
   /** @type {(() => void)[]} */

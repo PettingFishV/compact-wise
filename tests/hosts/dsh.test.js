@@ -44,8 +44,8 @@ test('without dataDir the log goes under DSH_HOME', async (t) => {
   t.after(() => { if (old === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = old })
   process.env.DSH_HOME = world.dir
   startDsh(world, { options: { dataDir: undefined } })
-  await world.until('the row', () => world.read('evercontext/log.jsonl'))
-  assert.equal(JSON.parse(await world.read('evercontext/log.jsonl')).host, 'dsh')
+  await world.until('the row', () => world.read('compact-wise/log.jsonl'))
+  assert.equal(JSON.parse(await world.read('compact-wise/log.jsonl')).host, 'dsh')
 })
 
 test('a dataDir that is not text is reported and does not stop the plugin from loading', async (t) => {
@@ -57,7 +57,7 @@ test('a dataDir that is not text is reported and does not stop the plugin from l
   dsh.type('please go on')
   await dsh.step(150_000)
   dsh.end()
-  await world.until('the row', async () => (await world.read('evercontext/log.jsonl')).includes('"keys":["dataDir"]'))
+  await world.until('the row', async () => (await world.read('compact-wise/log.jsonl')).includes('"keys":["dataDir"]'))
 })
 
 test('dataDir is not reported as an unknown setting', async (t) => {
@@ -376,10 +376,10 @@ test('an app without slash commands still gets the tool', async (t) => {
   assert.equal(dsh.commands.size, 0)
 })
 
-test('/evercontext shows the lines, and with now compacts', async (t) => {
+test('/compact-wise shows the lines, and with now compacts', async (t) => {
   const { dsh, turn, world } = await open(t)
   await turn(150_000)
-  const run = dsh.commands.get('evercontext').handler
+  const run = dsh.commands.get('compact-wise').handler
   assert.match((await run({ agent: dsh.agent, rawInput: '' })).text, /150k/)
   assert.equal(world.compacted.length, 0)
   assert.equal((await run({ agent: dsh.agent, rawInput: 'now' })).kind, 'success')

@@ -229,7 +229,7 @@ test('quiet: a prompt typed meanwhile claims no result, and is the only one told
     assert.doesNotMatch(line, /was compacted/)
     done.resolve(result)
     await settle()
-    assert.deepEqual(s.control.personPrompt('hi').filter((text) => /compact/.test(text)), [])
+    assert.deepEqual(s.control.personPrompt('hi').filter((text) => /compact(ed|ion)/.test(text)), [])
   }
 })
 
@@ -341,5 +341,5 @@ test('quiet: where the notes tell of the compaction, a prompt typed meanwhile ge
   assert.deepEqual(s.control.personPrompt('hi'), [])
   done.resolve({ ok: true, after: 40_000 })
   await settle()
-  assert.ok(!s.control.personPrompt('hi').some((line) => /compact/.test(line)))
+  assert.ok(!s.control.personPrompt('hi').some((line) => /compact(ed|ion)/.test(line)))
 })

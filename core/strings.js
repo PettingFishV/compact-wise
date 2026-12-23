@@ -72,26 +72,26 @@ const en = {
   separator: ' | ',
   languageName: { zh: 'Chinese', en: 'English' },
   /** @param {string} line */
-  rulesApply: (line) => `[evercontext] Language rules still apply: ${line}`,
+  rulesApply: (line) => `[compact-wise] Language rules still apply: ${line}`,
 
   /** @param {number} before @param {number | undefined} after @param {string} file */
-  compacted: (before, after, file) => `[evercontext] Context compacted (${change('from', before, after)}). Handoff: ${file}`,
+  compacted: (before, after, file) => `[compact-wise] Context compacted (${change('from', before, after)}). Handoff: ${file}`,
   /** @param {number} n */
   more: (n) => `- (${n} more in the handoff file)`,
   resume: 'Continue with the next step now. If a turn after the compaction, such as one that answered mail, already did the next step, do not do it again: go on from there. The summary is lossy: read the handoff for details, do not guess or redo the work.',
   /** @param {string} reason @param {string} next @param {string} file */
-  failedResume: (reason, next, file) => `[evercontext] compact_now did not run (${reason}). Nothing was compacted and the full context is still here. Do not call compact_now again until the next reminder; continue the task now.\nNext step: ${next}\nHandoff: ${file}`,
+  failedResume: (reason, next, file) => `[compact-wise] compact_now did not run (${reason}). Nothing was compacted and the full context is still here. Do not call compact_now again until the next reminder; continue the task now.\nNext step: ${next}\nHandoff: ${file}`,
   interjected: 'The user wrote after this handoff was made. Where their message differs from it, follow the user.',
   /** @param {string} reason */
-  failedNote: (reason) => `[evercontext] The queued compact_now could not run (${reason}) and was dropped. To still compact, call it again with the latest state.`,
+  failedNote: (reason) => `[compact-wise] The queued compact_now could not run (${reason}) and was dropped. To still compact, call it again with the latest state.`,
   /** @param {string | undefined} file */
-  compactedNote: (file) => `[evercontext] The context was compacted since the last message.${file ? ` Last handoff: ${file}.` : ''}`,
+  compactedNote: (file) => `[compact-wise] The context was compacted since the last message.${file ? ` Last handoff: ${file}.` : ''}`,
   /** For a prompt typed while it ran. @param {string | undefined} file */
-  compactingNote: (file) => `[evercontext] A compaction was running when this message was sent. If it succeeded, the conversation above is now a summary; if not, it is unchanged.${file ? ` Last handoff: ${file}.` : ''}`,
+  compactingNote: (file) => `[compact-wise] A compaction was running when this message was sent. If it succeeded, the conversation above is now a summary; if not, it is unchanged.${file ? ` Last handoff: ${file}.` : ''}`,
   ownNotes: 'Your notes from just before it, verbatim:',
-  stale: '[evercontext] The queued compact_now expired (several tool calls followed, so the handoff no longer reflects the current state) and was dropped. To still compact, call compact_now again with the latest state.',
+  stale: '[compact-wise] The queued compact_now expired (several tool calls followed, so the handoff no longer reflects the current state) and was dropped. To still compact, call compact_now again with the latest state.',
   /** @param {number} pct */
-  steer: (pct) => `[evercontext] Context ${pct}%. Call compact_now as soon as the current edit or command is complete, before starting the next step; work resumes at next_step by itself. You judge the moment: first finish a step whose details a summary would lose (a debugging loop, a comparison with values just measured). Open questions, running background jobs and unsent drafts are not reasons to wait: write them verbatim in pending. The only reasons to continue are a half-applied change, or a task that ends within a few calls.`,
+  steer: (pct) => `[compact-wise] Context ${pct}%. Call compact_now as soon as the current edit or command is complete, before starting the next step; work resumes at next_step by itself. You judge the moment: first finish a step whose details a summary would lose (a debugging loop, a comparison with values just measured). Open questions, running background jobs and unsent drafts are not reasons to wait: write them verbatim in pending. The only reasons to continue are a half-applied change, or a task that ends within a few calls.`,
 
   /** @param {number} pct @param {string} file */
   queued: (pct, file) => `Queued at ${pct}%. Handoff: ${file}\nEnd the turn now with one line and call no more tools. The compaction runs after the turn, then work resumes at next_step by itself.`,
@@ -137,7 +137,7 @@ const en = {
   invalidConfig: (keys) => `invalid settings, defaults used: ${keys}`,
   command: {
     description: 'Context size and compaction lines; "now" compacts at once',
-    off: 'evercontext is off in this session',
+    off: 'CompactWise is off in this session',
     busy: 'busy or already compacting; try again when the session is idle',
     noUsage: 'context size not known yet',
     /** @param {{ used: string, of: string, pct: number, floor: string, quiet: string, steer: string, p: string, limit: string }} o */
@@ -206,19 +206,19 @@ const zh = {
   chat: '对话：',
   separator: '｜',
   languageName: { zh: '中文', en: '英文' },
-  rulesApply: (line) => `[evercontext] 语言约定仍然有效：${line}`,
+  rulesApply: (line) => `[compact-wise] 语言约定仍然有效：${line}`,
 
-  compacted: (before, after, file) => `[evercontext] 上下文已压缩（${change('压缩前', before, after)}）。交接单：${file}`,
+  compacted: (before, after, file) => `[compact-wise] 上下文已压缩（${change('压缩前', before, after)}）。交接单：${file}`,
   more: (n) => `- （另有 ${n} 条见交接单）`,
   resume: '现在按下一步继续。如果压缩后的某一轮（例如处理邮件的那轮）已经做完下一步，不要再做一次，接着往下做。摘要会丢细节：需要时回读交接单，不要猜，也不要重做。',
-  failedResume: (reason, next, file) => `[evercontext] compact_now 未执行（${reason}）。上下文没有压缩，内容都还在。下次提醒之前不要再调用 compact_now，现在继续任务。\n下一步：${next}\n交接单：${file}`,
+  failedResume: (reason, next, file) => `[compact-wise] compact_now 未执行（${reason}）。上下文没有压缩，内容都还在。下次提醒之前不要再调用 compact_now，现在继续任务。\n下一步：${next}\n交接单：${file}`,
   interjected: '交接单写好之后用户又发过消息。两者不一致时，以用户的消息为准。',
-  failedNote: (reason) => `[evercontext] 排队的 compact_now 未能执行（${reason}），已丢弃。若仍要压缩，请用最新状态重新调用。`,
-  compactedNote: (file) => `[evercontext] 上一条消息之后压缩过上下文。${file ? `上一份交接单：${file}。` : ''}`,
-  compactingNote: (file) => `[evercontext] 发这条消息时正在压缩上下文。成功的话，上面的对话已经换成摘要；没成功的话，对话原样不变。${file ? `上一份交接单：${file}。` : ''}`,
+  failedNote: (reason) => `[compact-wise] 排队的 compact_now 未能执行（${reason}），已丢弃。若仍要压缩，请用最新状态重新调用。`,
+  compactedNote: (file) => `[compact-wise] 上一条消息之后压缩过上下文。${file ? `上一份交接单：${file}。` : ''}`,
+  compactingNote: (file) => `[compact-wise] 发这条消息时正在压缩上下文。成功的话，上面的对话已经换成摘要；没成功的话，对话原样不变。${file ? `上一份交接单：${file}。` : ''}`,
   ownNotes: '你在压缩前写给自己的备忘，原文：',
-  stale: '[evercontext] 排队的 compact_now 已过期（之后又调用了多个工具，交接单不再反映当前状态），已丢弃。若仍要压缩，请用最新状态重新调用 compact_now。',
-  steer: (pct) => `[evercontext] 上下文 ${pct}%。当前这处编辑或这条命令一完成，就调用 compact_now，再开始下一步；压完会自动按 next_step 接着做。时机由你判断：如果这一步要用到摘要会丢的细节（调试循环、和刚量出的数值对照），先把它做完。没答的问题、在跑的后台任务、没发的草稿都不是等待的理由：逐字写进 pending。只有改动做到一半，或任务再有几次调用就结束时，才继续。`,
+  stale: '[compact-wise] 排队的 compact_now 已过期（之后又调用了多个工具，交接单不再反映当前状态），已丢弃。若仍要压缩，请用最新状态重新调用 compact_now。',
+  steer: (pct) => `[compact-wise] 上下文 ${pct}%。当前这处编辑或这条命令一完成，就调用 compact_now，再开始下一步；压完会自动按 next_step 接着做。时机由你判断：如果这一步要用到摘要会丢的细节（调试循环、和刚量出的数值对照），先把它做完。没答的问题、在跑的后台任务、没发的草稿都不是等待的理由：逐字写进 pending。只有改动做到一半，或任务再有几次调用就结束时，才继续。`,
 
   queued: (pct, file) => `已排队（上下文 ${pct}%）。交接单：${file}\n现在用一行话收尾本轮，不要再调用任何工具。本轮结束后压缩，并自动按 next_step 续接。`,
   deny: {
@@ -251,7 +251,7 @@ const zh = {
   invalidConfig: (keys) => `设置无效，已用默认值：${keys}`,
   command: {
     description: '查看上下文大小和各条压缩线；加 now 立即压缩',
-    off: '本会话没有启用 evercontext',
+    off: '本会话没有启用 CompactWise',
     busy: '正忙或已在压缩，空闲后再试',
     noUsage: '上下文大小暂不可知',
     lines: (o) => `${o.used} / ${o.of}（${o.pct}%）\n下限 ${o.floor}，安静线 ${o.quiet}，提醒线 ${o.steer}，压缩后约 ${o.p}，宿主在 ${o.limit} 自动压缩`,

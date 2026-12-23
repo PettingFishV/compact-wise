@@ -38,7 +38,7 @@ const createHost = (dataDir) => ({
 const result = (text, more = {}) => ({ content: [{ type: 'text', text }], details: undefined, ...more })
 
 /** Pi loads this anew for every session. @param {import('./types.d.ts').Api} pi */
-export default function evercontext(pi) {
+export default function compactWise(pi) {
   /** @type {import('./session.js').Live | undefined} */
   let live
   /** @type {ReturnType<typeof createSession> | undefined} */

@@ -1,7 +1,7 @@
 // @ts-nocheck -- uses host APIs that hosts/hosts.d.ts leaves out
 import { createInterface } from 'node:readline'
 
-export const name = 'evercontext-web'
+export const name = 'compact-wise-web'
 export const inject = ['agents', 'sessionController', 'webStartup']
 
 const say = (message) => process.stdout.write(`${JSON.stringify(message)}\n`)
