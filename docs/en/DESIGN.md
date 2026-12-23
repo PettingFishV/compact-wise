@@ -189,7 +189,7 @@ Limits of these measurements:
 - With a real model (DeepSeek V4.1 Flash) dsh and Pi each ran `compact_now` and the continuation once, in its TUI and in a context of 3k to 10k tokens. There the quiet question was not put to a real model.
 - The web app was driven through the controller methods the browser's requests end in, not through a browser.
 - The TUIs were driven by hand against the mock, not by `e2e.js`: a compaction with its continuation (Pi: with the real model only), and typing during one. The dsh TUI is a community package, 0.21.3, which declares no support for dsh 0.3.0-rc.4 and ran under an exemption.
-- One Esc in Pi's TUI stops the compaction and nothing resumes. In the dsh TUI one Esc did not stop it.
+- One Esc in Pi's TUI stops the compaction and nothing resumes. In the dsh TUI neither one Esc nor two stopped it: the app marks a compaction it did not start itself as not cancellable.
 
 ### Limits of the probe
 

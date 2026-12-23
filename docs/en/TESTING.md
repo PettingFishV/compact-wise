@@ -17,12 +17,31 @@ Most of the checks in real hosts use a scripted model. The runs with real models
 
 The terminal and Orca chat runs and the sessions in daily use had rc.1. The code of rc.2 differs from it in one sentence, which tells the model not to repeat a next step that is already done. In the Orca chat on rc.1 the model did a step twice. In 14 runs on rc.2 it did the step once each time, but so did 6 runs on rc.1, so the effect of the sentence is not proven.
 
+## 1.0.1 at a terminal, in an Orca chat and in dsh's terminal app
+
+These runs were on Windows 11 with the default thresholds, except where noted. Claude Code used Claude Haiku 5.5 in a 400k window, dsh used DeepSeek V4.1 Flash.
+
+| What | Runs | Result |
+| --- | --- | --- |
+| Claude Code at a terminal: `compact_now`, then the resumed work | 3, at 112k to 151k tokens | Resumed once, each step done once. In one run a typed but unsent text was still in the input box |
+| The same, with a message sent during the compaction | 6, at 78k to 161k | The message was answered and no automatic continuation followed |
+| The same, with one press of Esc during the compaction | 1 | The compaction stopped and nothing resumed |
+| Claude Code: a message sent during a quiet compaction | 2, one with lowered thresholds | The message was answered |
+| Claude Code in a chat that `orca agent launch` opened | 2, at 83k and 84k | Resumed once, each step done once |
+| dsh's terminal app: `compact_now`, then the resumed work | 2, at 79k | Resumed once, each step done once |
+| dsh's terminal app: a message sent during the compaction | 2 | The message was answered and no automatic continuation followed |
+| dsh's terminal app: Esc during the compaction | 2 with one press, 2 with two | The compaction went on and the work resumed. Two presses also open the app's rewind picker |
+
+After a message during a compaction, the model decides whether to go on with the interrupted task. Sometimes it did, sometimes it answered and waited. If it waits, tell it to go on.
+
+Esc does not stop the compaction in dsh's terminal app, a community package, because the app marks every compaction that it did not start itself as not cancellable.
+
 ## Not verified
 
-- 1.0.0 with a real model in a quiet compaction, on any host, and in dsh's terminal app.
+- A quiet compaction with a real model on 1.0.0 or later, on dsh and Pi.
 - The private question with a real model on dsh and Pi at the default thresholds.
-- `compact_now` with a real model in a context above about 90k tokens, on any host.
-- At a terminal on Claude Code and in a chat that Orca started, anything beyond one short run with a small model.
-- In dsh's terminal app, a community package, one press of Esc did not stop a running compaction.
+- `compact_now` with a real model in a context above about 90k tokens on dsh and Pi, and above about 160k on Claude Code.
+- At a terminal on Claude Code and in a chat that Orca started, any model other than a small one.
+- A chat opened by clicking in the Orca window. The runs above opened it with `orca agent launch`.
 
 How each host behaved when measured is in [DESIGN](./DESIGN.md#measured-host-behaviour).

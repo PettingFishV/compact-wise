@@ -189,7 +189,7 @@ LIVE_EVENTS=1 node tests/live/claude.js quiet   # 只跑一组，并显示宿主
 - dsh 和 Pi 用真实模型（DeepSeek V4.1 Flash）：各在自己的 TUI 里跑过一次 `compact_now` 和续接，上下文 3k 到 10k token。没有在那里用真实模型做过私下提问。
 - web 应用是通过浏览器请求最终调用的控制器方法来驱动的，没有经过浏览器。
 - TUI 是对着 mock 手动操作的，不是 `e2e.js` 跑的：一次压缩加续接（Pi 只用真实模型做过），以及压缩期间打字。dsh 的 TUI 是社区包，0.21.3，没有声明支持 dsh 0.3.0-rc.4，是在豁免下运行的。
-- 在 Pi 的 TUI 里按一次 Esc 会停下压缩，之后不续接。在 dsh 的 TUI 里按一次 Esc 没有停下。
+- 在 Pi 的 TUI 里按一次 Esc 会停下压缩，之后不续接。在 dsh 的 TUI 里按一次或两次 Esc 都停不下来：凡不是它自己发起的压缩，它都标成不可取消。
 
 ### probe 的局限
 
