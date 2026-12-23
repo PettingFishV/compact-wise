@@ -17,6 +17,7 @@ const DIR = path.join(SCRATCH, 'plugin')
 const HOME = path.join(SCRATCH, 'home')
 
 const [register, session, files, typed] = ['register', 'session', 'files', 'typed'].map((name) => `hosts/claude/${name}.js`)
+const orca = 'hosts/orca-text.js'
 const controller = 'core/controller.js'
 
 /** @type {[file: string, old: string, broken: string][]} */
@@ -32,13 +33,13 @@ const MUTATIONS = [
   // What a person typed
   [typed, "HOST_TAG.test(tag) ? '' : block", 'block'],
   [typed, '(?:\\s[^<>]*)?>/gi', '>/gi'],
-  [typed, '/You have \\d+ orchestration messages?\\b/, ', ''],
+  [orca, '/You have \\d+ orchestration messages?\\b/, ', ''],
   [typed, '/This session is being continued from a previous conversation/,', ''],
-  [typed, '/^\\u{2500}{2,} From: /u, /^\\[Agent mail\\b/, ', ''],
-  [typed, '/^\\[Orca sent this automation run\\b/,', ''],
-  [typed, '/^\\[Orca: it is \\S+, the time you were asked to act\\b/, ', ''],
-  [typed, "rest.replace(DATA_END, '')", 'rest'],
-  [typed, ".replace(NOTE_LINES, '').trim()", ''],
+  [orca, '/^[ \\t]*\\[Agent mail\\b/, /(?:^|\\])\\u{2500}{2,} From: /u,', ''],
+  [orca, '/^\\[Orca sent this automation run\\b/, ', ''],
+  [orca, '/^\\[Orca: it is \\S+, the time you were asked to act\\b/, ', ''],
+  [orca, '  /^<<<[ \\t]*\\n[\\s\\S]*?^>>>[ \\t]*$/gm,', ''],
+  [orca, '[...UNDER_NOTE, NOTE]', '[NOTE]'],
   [typed, "/^\\/compact\\b/.test(line) || ", ''],
   [typed, "|| !REQUEST.test(line.replace(/^\\S+/, ''))", ''],
   [register, 'asTyped(e.text).trim()', 'e.text'],

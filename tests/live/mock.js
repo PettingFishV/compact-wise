@@ -3,22 +3,22 @@ import http from 'node:http'
 
 /**
  * @typedef {{ text?: string, tool?: { name: string, args: unknown }, stallMs?: number, tokens?: number, status?: number }} Reply
- *   stallMs: silence between the text and the end of the stream; tokens: size of the request in the reported usage;
+ *   stallMs: silence between the text and the end of the stream, or before the HTTP error; tokens: size of the request in the reported usage;
  *   status: an HTTP error instead of an answer
- * @typedef {{ path: string, body: any, closedEarly: boolean }} Request
+ * @typedef {{ path: string, body: any, closedEarly: boolean, at: number }} Request
  */
 
 export const USAGE = { input: 10, cacheRead: 90, output: 5 }
 
 /** @param {Reply} reply @returns {[unknown[], unknown[]]} events before and after the stall */
-function openai({ text = 'ok', tool }) {
+function openai({ text = 'ok', tool, tokens = USAGE.input + USAGE.cacheRead }) {
   const base = { id: 'mock', object: 'chat.completion.chunk', created: 0, model: 'mock-model' }
   const delta = tool
     ? { role: 'assistant', tool_calls: [{ index: 0, id: `call_${Date.now()}`, type: 'function', function: { name: tool.name, arguments: JSON.stringify(tool.args) } }] }
     : { role: 'assistant', content: text }
   const usage = {
-    prompt_tokens: USAGE.input + USAGE.cacheRead, completion_tokens: USAGE.output, total_tokens: USAGE.input + USAGE.cacheRead + USAGE.output,
-    prompt_tokens_details: { cached_tokens: USAGE.cacheRead },
+    prompt_tokens: tokens, completion_tokens: USAGE.output, total_tokens: tokens + USAGE.output,
+    prompt_tokens_details: { cached_tokens: tokens - USAGE.input },
   }
   return [
     [{ ...base, choices: [{ index: 0, delta, finish_reason: null }] }],
@@ -63,12 +63,15 @@ export function startMock(script = () => ({})) {
         res.writeHead(404, { 'content-type': 'application/json' }).end('{}')
         return
       }
-      const request = { path, body: JSON.parse(raw), closedEarly: false }
+      const request = { path, body: JSON.parse(raw), closedEarly: false, at: Date.now() }
       requests.push(request)
       const reply = script(request, requests.length - 1)
-      if (reply.status) {
-        res.writeHead(reply.status, { 'content-type': 'application/json' })
-          .end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: reply.text ?? 'mock refusal' } }))
+      const { status } = reply
+      if (status) {
+        setTimeout(() => {
+          res.writeHead(status, { 'content-type': 'application/json' })
+            .end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: reply.text ?? 'mock refusal' } }))
+        }, reply.stallMs ?? 0)
         return
       }
       const [head, tail] = isAnthropic ? anthropic(reply, request.body.model) : openai(reply)

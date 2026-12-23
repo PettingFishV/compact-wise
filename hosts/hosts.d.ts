@@ -84,9 +84,25 @@ declare module 'claude-code' {
   export type Register = (on: On, options?: Record<string, unknown>) => void
 }
 
-declare module '@earendil-works/pi-coding-agent' {
-  export interface ExtensionAPI {
-    on(event: string, handler: (event: unknown, ctx: unknown) => unknown): void
+declare module '@deepseek-ai/dsh-llm' {
+  export function createUserMessage(input: { content: object[]; source: object }): { id: string; content: unknown; source: { kind: string } }
+  export class BlockAssembler {
+    push(chunk: unknown): void
+    blocks(): { type: string; text?: string }[]
+    finish: { kind: string; failure?: { message?: string } }
+    usage?: { inputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number; outputTokens?: number }
   }
+}
+
+declare module '@earendil-works/pi-coding-agent' {
   export function getAgentDir(): string
+  /** The messages as a provider gets them. */
+  export function convertToLlm(messages: import('./pi/types.d.ts').Message[]): import('./pi/types.d.ts').Message[]
+}
+
+declare module '@earendil-works/pi-ai' {
+  type Message = import('./pi/types.d.ts').Message
+  /** The system messages of a transcript replayed into one. */
+  export function getCurrentSystemMessage(messages: Message[]): Message | undefined
+  export function getCurrentSystemPrompt(messages: Message[]): string
 }

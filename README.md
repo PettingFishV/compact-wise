@@ -6,7 +6,7 @@ English | [简体中文](./README.zh-cn.md)
 
 Long sessions get expensive and forgetful. Evercontext compacts them at quiet moments the model approves, and gives the model a `compact_now` tool with a self-written handoff for the middle of a long task, so work resumes by itself.
 
-> **Status: 0.1.0, skeleton.** The package installs and loads on all three hosts and writes one line to its log. It does not compact yet. Until it does, use [claude-code-self-compact](https://github.com/w21180239/claude-code-self-compact), [dsh-self-compact](https://github.com/w21180239/dsh-self-compact) or [pi-self-compact](https://github.com/w21180239/pi-self-compact).
+> **Status: 0.1.0, unreleased.** It compacts on Claude Code, dsh and Pi. Remove [claude-code-self-compact](https://github.com/w21180239/claude-code-self-compact), [dsh-self-compact](https://github.com/w21180239/dsh-self-compact) or [pi-self-compact](https://github.com/w21180239/pi-self-compact) before installing this: they offer the same tool.
 
 ## Install
 

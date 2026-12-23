@@ -6,7 +6,7 @@
 
 会话一长，又贵又容易忘事。Evercontext 在模型认可的安静时刻压缩上下文；长任务做到一半时，模型可以调用 `compact_now` 并自己写交接单，压缩后自动接着干。
 
-> **状态：0.1.0，骨架版。** 三家宿主都能安装和加载，加载后写一行日志，还不会压缩。在此之前请用 [claude-code-self-compact](https://github.com/w21180239/claude-code-self-compact)、[dsh-self-compact](https://github.com/w21180239/dsh-self-compact) 或 [pi-self-compact](https://github.com/w21180239/pi-self-compact)。
+> **状态：0.1.0，未发布。** 在 Claude Code、dsh 和 Pi 上都能压缩。安装前先卸掉 [claude-code-self-compact](https://github.com/w21180239/claude-code-self-compact)、[dsh-self-compact](https://github.com/w21180239/dsh-self-compact) 或 [pi-self-compact](https://github.com/w21180239/pi-self-compact)：它们提供同名工具。
 
 ## 安装
 

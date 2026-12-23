@@ -12,9 +12,11 @@ The repository root is the package for all three hosts. JavaScript with JSDoc ty
 | `hosts/claude/` | Claude Code mod, loaded through `.claude-plugin/plugin.json` and `hooks/hooks.json` |
 | `hosts/dsh/` | dsh plugin and its bundle patch, loaded through `exports` and `dsh.bundle` in `package.json` |
 | `hosts/pi/` | Pi extension, loaded through `pi.extensions` in `package.json` |
-| `hosts/node-files.js` | File access shared by dsh and Pi |
+| `hosts/node-files.js` | File access shared by dsh and Pi: writes through a temporary file, locked updates, retries on Windows locks, rotation |
+| `hosts/orca-text.js` | What Orca types into a session, for all three: mail, automation runs, reminders, and its notes around a message |
+| `hosts/typed-text.js` | What a person typed, for dsh and Pi: without what Orca sends, injected context, pasted blocks and summaries |
 
-Core and the Claude Code adapter are complete. The dsh and Pi adapters still only write a log line; they do not use the controller yet.
+Core and the three adapters are complete.
 
 ## Decisions in core
 
@@ -71,7 +73,27 @@ Differences from the approved proposal, each with its reason:
 | `Files.append` takes the size at which to rotate | Rotation is one rule, and only the adapter can see the file size |
 | `Files.write` and `update` name the Windows retries | Measured below |
 
+## Decisions in the dsh and Pi adapters
+
+| Topic | dsh | Pi |
+| --- | --- | --- |
+| Turn | `turn/start` to `turn/end` in `session/event`. `agent/status` covers several turns in one | `agent_start` to `agent_settled`. `agent_start` can repeat within one run |
+| A person writes | `agent/inbox/inserted`, which also comes during a compaction | `input`, then `before_agent_start`. Input from an extension is not a person's |
+| Size | Measured before each request. The host knows none before its first answer, so the end of a first turn reports it | The answer's usage |
+| Size after a compaction | Measured at once, and learned as P | Learned from the next request |
+| The private question | The last request plus one message, through `ctx.llm` | The last request plus one message, through the model registry |
+| The model's own notes | Put in the inbox for the next turn once the compaction is in the log, because the summarizer takes no instructions. A failed compaction leaves no note | Part of the summary instructions |
+| Compaction engine | The one of the session's preset, then the agent's, then the global one. Without any, `compact_now` says it is inactive | `ctx.compact` |
+| Price | The table in core | `model.cost`, unless it is all zero |
+| Off | Headless and SDK runs, subagents | Print and JSON mode, subagents |
+| Only here | | `evercontext_recall` reads text from before a compaction; with `strategy: "handoff"` the handoff stands in for the summary |
+| Settings | The `evercontext` row's `config` | `settings.json#evercontext` |
+
+A message whose pasted part carries no mark cannot be told from typing, on either host. On Pi a message that another extension sends as the user looks typed in the history.
+
 ### Tests
+
+`tests/contract/scenarios.js` is what every adapter must do, `sessions.js` what dsh and Pi must do as well, and `tests/hosts/` covers what is particular to one host; both use scripted stand-ins for the hosts. `tests/live/e2e.js` runs the adapters in the installed hosts.
 
 `tests/core/` runs against a fake host and a fake clock. `node tests/mutate.js` breaks core in one place at a time, on copies, and fails if a change goes unnoticed or a core test never fails.
 
@@ -98,9 +120,10 @@ Measured on 2026-12-23, Windows 11, with Claude Code 2.1.356, dsh 0.3.0-rc.4 and
 ```sh
 node tests/live/install.js   # real install from GitHub into throwaway profiles
 node tests/live/probe.js     # the table below
+node tests/live/e2e.js       # the adapters at work, and the order of events
 ```
 
-Both take `claude`, `dsh` or `pi` as arguments, need the host CLIs on PATH, and are not part of CI. `install.js` passes or fails; `probe.js` prints measurements to compare with this page.
+The first two take `claude`, `dsh` or `pi` as arguments, `e2e.js` takes case names such as `dsh-quiet`. All need the host CLIs on PATH and are not part of CI. `install.js` and `e2e.js` pass or fail; `probe.js` prints measurements to compare with this page.
 
 | Question | Answer | Consequence |
 | --- | --- | --- |
@@ -138,15 +161,36 @@ LIVE_EVENTS=1 node tests/live/claude.js quiet   # one group, with the events the
 | What if a `UserPromptSubmit` hook blocks a prompt? | `prompt.submit` was already raised, its result has `drop`, and no turn opens | The person has spoken: a queued request compacts and waits for them |
 | How do options reach a mod loaded with `--plugin-dir`? | From `pluginConfigs` in the settings, under `evercontext@inline` or `evercontext` | The live tests use it |
 
+### Order of events on dsh and Pi
+
+As `tests/live/e2e.js` recorded it. `**` marks a row of the plugin's log. dsh ran as the ACP app, which is what Orca starts, and as the web app; both gave the same order.
+
+| Case | dsh | Pi |
+| --- | --- | --- |
+| A person's turn | `inbox/inserted`, status running, `turn/start`, `inbox/claimed`, `user/message`, request, `turn/end`, status idle | `input`, `before_agent_start`, `agent_start`, request, `agent_end`, `agent_settled` |
+| Quiet compaction | question, ** judge:compact, `compaction/start`, summary request, `user/message` (checkpoint), `compaction/end`, notes into the inbox, ** quiet. The next turn claims the notes together with the person's message | question, ** judge:compact, `session_before_compact`, summary request, `session_compact`, ** quiet |
+| `compact_now` | ** queued, `turn/end`, 1.5 s, compaction as above, continuation into the inbox, `turn/start`, ** done, ** continued | ** queued, `agent_settled` (the tool ends the run, no further request), 1.5 s, compaction, 0.1 s, continuation run, ** done, ** continued |
+| A person writes before it runs | Their turn runs in full, then the compaction, 1.5 s after it. No continuation | The same |
+| A person writes during it | `inbox/inserted` at once; the turn starts after `compaction/end`. No continuation. If the summary fails, their turn runs in the full context and the retries go on | The TUI queues the message and sends it after `session_compact`. No continuation. RPC mode refuses it |
+| The summary fails for good | Six pairs of `compaction/start` and `compaction/end` with an error, 2 s apart, ** failed, ** resumed, a turn in the full context | Six times `session_before_compact` without `session_compact`, then the same |
+
+- dsh reports no context window before the first answer of a session. An adapter that measures only before requests never sees a first turn of one request.
+- The ACP app has no presets, so its engine is global. In the web app each session's preset mounts its own engine, which a plugin reaches only through `agentPresets`.
+- The ACP app takes its model from its own row, not from the default model.
+- Pi compacts nothing in a session whose recent part, `keepRecentTokens`, holds everything. `ctx.compact` then fails with "Nothing to compact".
+
 Limits of these measurements:
 
 - The context after a compaction was 2.6k to 3k tokens. That is the mock's short summary and says nothing about P with a real model.
 - The headless session was started by the test with Orca's variables set, not by Orca itself.
 - Whether a conversation with too few messages is refused with `skip` or with an error was not measured. The adapter takes either as final.
-- No run against a real model: a throwaway profile has no login, and the tests do not copy one.
+- Claude Code: no run against a real model. A throwaway profile has no login, and the tests do not copy one.
+- With a real model (DeepSeek V4.1 Flash) each host ran `compact_now` and the continuation once, in its TUI and in a context of 3k to 10k tokens. The quiet question was not put to a real model.
+- The web app was driven through the controller methods the browser's requests end in, not through a browser.
+- The TUIs were driven by hand against the mock, not by `e2e.js`: a compaction with its continuation (Pi: with the real model only), and typing during one. The dsh TUI is a community package, 0.21.3, which declares no support for dsh 0.3.0-rc.4 and ran under an exemption.
+- One Esc in Pi's TUI stops the compaction and nothing resumes. In the dsh TUI one Esc did not stop it.
 
 ### Limits of the probe
-
 
 - The dsh probe makes the call the web client's stop request ends in, `agent.cancel({ kind: 'user' }, { keepInbox: true })`. It does not press the key; the web client binds stop to Esc Esc.
 - A dsh turn can also be aborted by `parent`, `hook` or `disposed`. Those causes are in dsh's source and were not triggered.

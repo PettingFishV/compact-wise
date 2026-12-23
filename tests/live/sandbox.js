@@ -13,6 +13,16 @@ import { startMock } from './mock.js'
  * @property {string} work the working directory of every command
  * @property {Record<string, string | undefined>} base the environment without anything that points at a real profile
  * @property {(command: string, env?: Record<string, string>) => Promise<string>} run rejects on a non-zero exit
+ * @property {(command: string, env?: Record<string, string>) => Child} start
+ */
+
+/**
+ * A host that talks JSON lines on stdin and stdout.
+ * @typedef {object} Child
+ * @property {(message: object) => void} send
+ * @property {(handler: (message: any) => void) => void} onMessage
+ * @property {() => Promise<void>} stop closes stdin and waits for the exit
+ * @property {() => string} output everything that is not a JSON line
  */
 
 /** @param {string} file @param {unknown} value */
@@ -28,7 +38,7 @@ export const claudeEnv = (url) => ({ ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY:
 export const dshPatch = (url) => [
   { id: 'llm-pi-ai', config: { providers: { mock: {
     displayName: 'Mock', apiKeyEnv: 'MOCK_API_KEY', api: 'openai-completions', baseURL: `${url}/v1`,
-    models: [{ id: 'mock-model', name: 'Mock Model', contextWindow: 200_000, maxTokens: 32_000, input: ['text'] }],
+    models: [{ id: 'mock-model', name: 'Mock Model', contextWindow: 1_000_000, maxTokens: 32_000, input: ['text'] }],
   } } } },
   { id: 'agent-default-model', config: { provider: 'mock', model: 'mock-model' } },
 ]
@@ -36,7 +46,7 @@ export const dshPatch = (url) => [
 /** models.json of a Pi agent directory. @param {string} url */
 export const piModels = (url) => ({ providers: { mock: {
   baseUrl: `${url}/v1`, api: 'openai-completions', apiKey: 'mock',
-  models: [{ id: 'mock-model', name: 'Mock Model', contextWindow: 200_000, maxTokens: 8_192, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }],
+  models: [{ id: 'mock-model', name: 'Mock Model', contextWindow: 1_000_000, maxTokens: 8_192, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }],
 } } })
 
 /**
@@ -73,9 +83,52 @@ export async function withSandbox(name, script, use) {
       else reject(new Error(`"${command}" exited ${code}`))
     })
   })
+  /** @type {Set<Child>} */
+  const children = new Set()
+  /** @type {Sandbox['start']} */
+  const start = (command, env = {}) => {
+    const child = spawn(command, { cwd: work, env: { ...base, ...env }, shell: true, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+    const closed = new Promise((resolve) => { child.on('close', resolve) })
+    /** @type {((message: any) => void)[]} */
+    const handlers = []
+    let [other, partial] = ['', '']
+    child.stderr.on('data', (d) => { other += d })
+    child.stdout.setEncoding('utf8').on('data', (d) => {
+      const lines = (partial + d).split('\n')
+      partial = lines.pop() ?? ''
+      for (const line of lines) {
+        let message
+        try {
+          message = JSON.parse(line)
+        } catch {
+          other += `${line}\n`
+          continue
+        }
+        for (const handler of handlers) handler(message)
+      }
+    })
+    child.stdin.on('error', () => {})
+    /** @type {Child} */
+    const made = {
+      send: (message) => { child.stdin.write(`${JSON.stringify(message)}\n`) },
+      onMessage: (handler) => { handlers.push(handler) },
+      output: () => other.split(root).join('<tmp>'),
+      async stop() {
+        children.delete(made)
+        child.stdin.end()
+        // The shell's own child outlives a plain kill on Windows.
+        const timer = setTimeout(() => (process.platform === 'win32' ? spawn('taskkill', ['/pid', String(child.pid), '/t', '/f']) : child.kill()), 10_000)
+        await closed
+        clearTimeout(timer)
+      },
+    }
+    children.add(made)
+    return made
+  }
   try {
-    return await use({ root, home, work, base, mock, run })
+    return await use({ root, home, work, base, mock, run, start })
   } finally {
+    for (const child of children) await child.stop()
     mock.close()
     if (process.env.LIVE_KEEP) console.log(`kept ${root}`)
     else fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
