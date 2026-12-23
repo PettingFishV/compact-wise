@@ -14,6 +14,15 @@ export function versionMismatch(versions) {
 }
 
 /**
+ * Changes that wait for a release stand above it, under "Unreleased".
+ * @param {string} changelog
+ * @returns {string | undefined} the newest version
+ */
+export function changelogVersion(changelog) {
+  return sections(changelog).find((s) => s.version !== 'Unreleased')?.version
+}
+
+/**
  * `npm ci` accepts a lock that lacks an optional peer; Claude Code warns every user about it on install.
  * @param {Record<string, any>} manifest package.json
  * @param {{ packages: Record<string, any> }} lock
@@ -72,7 +81,7 @@ function main() {
       'package.json': JSON.parse(read('package.json')).version,
       'package-lock.json': JSON.parse(read('package-lock.json')).version,
       'plugin.json': JSON.parse(read('.claude-plugin/plugin.json')).version,
-      'CHANGELOG.md': sections(read('CHANGELOG.md'))[0]?.version,
+      'CHANGELOG.md': changelogVersion(read('CHANGELOG.md')),
     }),
     ...lockMismatch(JSON.parse(read('package.json')), JSON.parse(read('package-lock.json'))),
     ...files.filter((f) => /^core\/.*\.js$/.test(f)).flatMap((f) => impureCore(f, read(f))),

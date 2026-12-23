@@ -38,7 +38,7 @@ The maintainer does these. The version is in four places, and `npm run check` fa
 1. `package.json`
 2. `package-lock.json`
 3. `.claude-plugin/plugin.json`
-4. the first heading of `CHANGELOG.md`
+4. the first heading of `CHANGELOG.md`, apart from `Unreleased`
 
 A `v*` tag starts the release workflow. It runs CI and makes the GitHub release from the changelog section. A version with a hyphen, such as `1.0.0-rc.2`, becomes a pre-release.
 

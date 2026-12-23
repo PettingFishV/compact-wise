@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { impureCore, lockMismatch, nonAscii, versionMismatch } from '../../scripts/check.js'
+import { changelogVersion, impureCore, lockMismatch, nonAscii, versionMismatch } from '../../scripts/check.js'
 
 test('versionMismatch wants one version everywhere', () => {
   assert.deepEqual(versionMismatch({ a: '1.0.0', b: '1.0.0' }), [])
   assert.equal(versionMismatch({ a: '1.0.0', b: '1.0.1' }).length, 1)
   assert.equal(versionMismatch({ a: undefined, b: undefined }).length, 1)
+})
+
+test('changelogVersion skips changes that are not released', () => {
+  assert.equal(changelogVersion('# Changelog\n\n## Unreleased\n\n- a\n\n## 1.0.1\n\n- b\n\n## 1.0.0\n'), '1.0.1')
+  assert.equal(changelogVersion('# Changelog\n\n## 1.0.1\n'), '1.0.1')
+  assert.equal(changelogVersion('# Changelog\n\n## Unreleased\n'), undefined)
 })
 
 test('lockMismatch wants the dependencies of package.json in the lock, in any order', () => {
