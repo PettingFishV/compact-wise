@@ -19,7 +19,7 @@
 
 ## 1.0.1 在终端、Orca 聊天和 dsh 终端应用里
 
-这些运行都在 Windows 11 上，除注明的以外都用默认阈值。Claude Code 用 Claude Haiku 5.5，窗口 400k；dsh 用 DeepSeek V4.1 Flash。
+这些运行都在 Windows 11 上，除注明的以外都用默认阈值。除注明的以外，Claude Code 用 Claude Haiku 5.5，窗口 400k；dsh 用 DeepSeek V4.1 Flash。
 
 | 内容 | 次数 | 结果 |
 | --- | --- | --- |
@@ -28,6 +28,7 @@
 | 同上，压缩期间按一次 Esc | 1 次 | 压缩停下，没有续接 |
 | Claude Code：安静压缩期间发消息 | 2 次，其中一次调低了阈值 | 消息得到回答 |
 | Claude Code：用 `orca agent launch` 打开的聊天 | 2 次，83k 和 84k | 续接一次，每步只做一遍 |
+| Claude Code：在 Orca 窗口里用“启动聊天”打开的聊天，模型是 Claude Opus 5.6 | 1 次，84k | 续接一次，每步只做一遍。按钮由无障碍接口按下，不是鼠标 |
 | dsh 终端应用：`compact_now`，然后续接 | 2 次，79k | 续接一次，每步只做一遍 |
 | dsh 终端应用：压缩期间发消息 | 2 次 | 消息得到回答，之后没有自动续接 |
 | dsh 终端应用：压缩期间按 Esc | 按一次的 2 次，按两次的 2 次 | 压缩照常完成并续接。按两次还会打开应用的回溯选择框 |
@@ -41,7 +42,6 @@ dsh 的终端应用是社区包。凡不是它自己发起的压缩，它都标�
 - 1.0.0 及之后的版本在 dsh 和 Pi 上用真实模型做安静压缩。
 - dsh 和 Pi 上用真实模型、按默认阈值私下提问。
 - 用真实模型跑 `compact_now` 时，dsh 和 Pi 上约 90k token 以上、Claude Code 上约 160k 以上的上下文。
-- Claude Code 在终端里，以及在 Orca 启动的聊天里，小模型以外的模型。
-- 在 Orca 窗口里点击新开的聊天。上面的运行是用 `orca agent launch` 打开的。
+- Claude Code 在终端里，小模型以外的模型。
 
 各宿主实测的行为见 [DESIGN](./DESIGN.md#实测的宿主行为)。

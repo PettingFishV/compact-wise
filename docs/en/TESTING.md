@@ -19,7 +19,7 @@ The terminal and Orca chat runs and the sessions in daily use had rc.1. The code
 
 ## 1.0.1 at a terminal, in an Orca chat and in dsh's terminal app
 
-These runs were on Windows 11 with the default thresholds, except where noted. Claude Code used Claude Haiku 5.5 in a 400k window, dsh used DeepSeek V4.1 Flash.
+These runs were on Windows 11 with the default thresholds, except where noted. Claude Code used Claude Haiku 5.5 in a 400k window, except where noted, dsh used DeepSeek V4.1 Flash.
 
 | What | Runs | Result |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ These runs were on Windows 11 with the default thresholds, except where noted. C
 | The same, with one press of Esc during the compaction | 1 | The compaction stopped and nothing resumed |
 | Claude Code: a message sent during a quiet compaction | 2, one with lowered thresholds | The message was answered |
 | Claude Code in a chat that `orca agent launch` opened | 2, at 83k and 84k | Resumed once, each step done once |
+| Claude Code in a chat opened with **Start chat** in the Orca window, on Claude Opus 5.6 | 1, at 84k | Resumed once, each step done once. An accessibility action pressed the button, not the mouse |
 | dsh's terminal app: `compact_now`, then the resumed work | 2, at 79k | Resumed once, each step done once |
 | dsh's terminal app: a message sent during the compaction | 2 | The message was answered and no automatic continuation followed |
 | dsh's terminal app: Esc during the compaction | 2 with one press, 2 with two | The compaction went on and the work resumed. Two presses also open the app's rewind picker |
@@ -41,7 +42,6 @@ Esc does not stop the compaction in dsh's terminal app, a community package, bec
 - A quiet compaction with a real model on 1.0.0 or later, on dsh and Pi.
 - The private question with a real model on dsh and Pi at the default thresholds.
 - `compact_now` with a real model in a context above about 90k tokens on dsh and Pi, and above about 160k on Claude Code.
-- At a terminal on Claude Code and in a chat that Orca started, any model other than a small one.
-- A chat opened by clicking in the Orca window. The runs above opened it with `orca agent launch`.
+- At a terminal on Claude Code, any model other than a small one.
 
 How each host behaved when measured is in [DESIGN](./DESIGN.md#measured-host-behaviour).
