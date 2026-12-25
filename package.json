@@ -34,14 +34,14 @@
     "pi-extension"
   ],
   "license": "MIT OR Apache-2.0",
-  "author": "w21180239",
-  "homepage": "https://github.com/w21180239/compact-wise#readme",
+  "author": "PettingFishV",
+  "homepage": "https://github.com/PettingFishV/compact-wise#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/w21180239/compact-wise.git"
+    "url": "git+https://github.com/PettingFishV/compact-wise.git"
   },
   "bugs": {
-    "url": "https://github.com/w21180239/compact-wise/issues"
+    "url": "https://github.com/PettingFishV/compact-wise/issues"
   },
   "engines": {
     "node": ">=24"

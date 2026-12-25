@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { claudeEnv, dshPatch, piModels, runNamed, withSandbox, writeJson } from './sandbox.js'
 
-const REPO = 'w21180239/compact-wise'
+const REPO = 'PettingFishV/compact-wise'
 
 /** @type {Record<string, (box: import('./sandbox.js').Sandbox) => Promise<string>>} each returns its log file */
 const HOSTS = {

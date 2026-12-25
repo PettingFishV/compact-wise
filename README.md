@@ -9,9 +9,9 @@
 [Quick start](#quick-start) · [What you see](#what-you-see) · [Settings](#settings) · [Privacy](#privacy) · [Limits](#limits) · [Docs](./docs/README.md) · English | [简体中文](./README.zh-cn.md)
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat)](#license)
-[![CI](https://img.shields.io/github/actions/workflow/status/w21180239/compact-wise/ci.yml?branch=main&style=flat&label=CI)](https://github.com/w21180239/compact-wise/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/w21180239/compact-wise?include_prereleases&style=flat)](https://github.com/w21180239/compact-wise/releases)
-[![Stars](https://img.shields.io/github/stars/w21180239/compact-wise.svg?style=flat)](https://github.com/w21180239/compact-wise/stargazers)
+[![CI](https://img.shields.io/github/actions/workflow/status/PettingFishV/compact-wise/ci.yml?branch=main&style=flat&label=CI)](https://github.com/PettingFishV/compact-wise/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/PettingFishV/compact-wise?include_prereleases&style=flat)](https://github.com/PettingFishV/compact-wise/releases)
+[![Stars](https://img.shields.io/github/stars/PettingFishV/compact-wise.svg?style=flat)](https://github.com/PettingFishV/compact-wise/stargazers)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-tested%20on%202.1.357-D97757.svg?style=flat)](#requirements)
 [![DeepSeek Harness](https://img.shields.io/badge/dsh-0.3-4D6BFE.svg?style=flat)](#requirements)
 [![Pi](https://img.shields.io/badge/Pi-tested%20on%201.10.0-0E645C.svg?style=flat)](#requirements)
@@ -60,7 +60,7 @@ There is no build step and there are no runtime dependencies.
 ### Claude Code
 
 ```sh
-claude plugin marketplace add w21180239/compact-wise
+claude plugin marketplace add PettingFishV/compact-wise
 claude plugin install compact-wise@compact-wise
 ```
 
@@ -69,7 +69,7 @@ Restart Claude Code.
 ### dsh
 
 ```sh
-dsh plugin --profile <name> add github:w21180239/compact-wise
+dsh plugin --profile <name> add github:PettingFishV/compact-wise
 ```
 
 Restart dsh.
@@ -77,7 +77,7 @@ Restart dsh.
 ### Pi
 
 ```sh
-pi install git:github.com/w21180239/compact-wise
+pi install git:github.com/PettingFishV/compact-wise
 ```
 
 Restart Pi, or type `/reload`.
@@ -92,16 +92,16 @@ The commands above follow the main branch. To stay on one release, add its tag:
 
 | Host | Source with a tag |
 | --- | --- |
-| Claude Code | `w21180239/compact-wise@<tag>` in `marketplace add` |
-| dsh | `github:w21180239/compact-wise#<tag>` |
-| Pi | `git:github.com/w21180239/compact-wise@<tag>` |
+| Claude Code | `PettingFishV/compact-wise@<tag>` in `marketplace add` |
+| dsh | `github:PettingFishV/compact-wise#<tag>` |
+| Pi | `git:github.com/PettingFishV/compact-wise@<tag>` |
 
 ### From a local clone
 
 For a machine whose hosts cannot reach GitHub, or to work on the code. `<path>` is the absolute path of the clone:
 
 ```sh
-git clone https://github.com/w21180239/compact-wise.git
+git clone https://github.com/PettingFishV/compact-wise.git
 ```
 
 | Host | Commands |
@@ -220,7 +220,7 @@ dsh plugin --profile <name> remove compact-wise
 ```
 
 ```sh
-pi remove git:github.com/w21180239/compact-wise
+pi remove git:github.com/PettingFishV/compact-wise
 ```
 
 On dsh, also remove the `compact-wise` row from `cordis.patch.yml` if you added one. The data directory stays until you delete it.

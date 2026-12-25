@@ -1,6 +1,6 @@
 # Security policy
 
-Report a vulnerability in private through [GitHub security advisories](https://github.com/w21180239/compact-wise/security/advisories/new), not in a public issue.
+Report a vulnerability in private through [GitHub security advisories](https://github.com/PettingFishV/compact-wise/security/advisories/new), not in a public issue.
 
 Relevant reports include a way to make CompactWise:
 

@@ -62,7 +62,7 @@ Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/compact-wise/
 ```sh
 claude plugin uninstall self-compact@claude-code-self-compact
 claude plugin marketplace remove claude-code-self-compact
-claude plugin marketplace add w21180239/compact-wise
+claude plugin marketplace add PettingFishV/compact-wise
 claude plugin install compact-wise@compact-wise
 ```
 
@@ -90,7 +90,7 @@ CompactWise 需要 dsh 0.3.0-alpha.1 或更新，`dsh plugin` 需要 `PATH` 里�
 
 ```sh
 dsh plugin --profile <name> remove dsh-self-compact
-dsh plugin --profile <name> add github:w21180239/compact-wise
+dsh plugin --profile <name> add github:PettingFishV/compact-wise
 ```
 
 每个 profile 都做一遍。把 `cordis.patch.yml` 里的 `id: self-compact` 改成 `id: compact-wise`，然后重启 dsh。行 id 没改的话，里面的设置不会生效。
@@ -108,7 +108,7 @@ dsh plugin --profile <name> add github:w21180239/compact-wise
 
 ```sh
 pi remove <旧来源>
-pi install git:github.com/w21180239/compact-wise
+pi install git:github.com/PettingFishV/compact-wise
 ```
 
 `pi list` 会显示旧来源。如果它列在某个项目下，就在那个项目里运行 `pi remove -l --approve <旧来源>`。把 `settings.json` 里的 `selfCompact` 改名为 `compact-wise`。里面各个键的名字、含义和默认值都不变，只有 `language` 现在也指定对话语言。然后重启 Pi。
@@ -127,7 +127,7 @@ pi install git:github.com/w21180239/compact-wise
 
 | 宿主 | 命令 |
 | --- | --- |
-| Claude Code | `claude plugin marketplace add w21180239/claude-code-self-compact`，再 `claude plugin install self-compact@claude-code-self-compact` |
+| Claude Code | `claude plugin marketplace add PettingFishV/claude-code-self-compact`，再 `claude plugin install self-compact@claude-code-self-compact` |
 | dsh | `dsh plugin --profile <name> install`，按恢复后的 `package.json` 安装 |
 | Pi | `pi list` 会显示恢复后的来源。如果是本地路径，到这里就完成了；否则运行 `pi install <该来源>`。换成别的来源会装上第二份，Pi 会启动失败 |
 

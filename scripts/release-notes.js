@@ -23,7 +23,7 @@ export function releaseNotes(tag, version, changelog) {
   const notes = sections(changelog).find((s) => s.version === version)?.notes
   if (!notes) throw new Error(`CHANGELOG.md has no notes for ${version}`)
   // A release page does not resolve relative links.
-  return notes.replaceAll('](./', `](https://github.com/w21180239/compact-wise/blob/${tag}/`)
+  return notes.replaceAll('](./', `](https://github.com/PettingFishV/compact-wise/blob/${tag}/`)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

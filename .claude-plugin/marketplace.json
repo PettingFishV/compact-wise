@@ -1,7 +1,7 @@
 {
   "name": "compact-wise",
   "owner": {
-    "name": "w21180239"
+    "name": "PettingFishV"
   },
   "description": "CompactWise compacts by itself at the right moment and saves tokens. For Claude Code, DeepSeek Harness and Pi.",
   "plugins": [
@@ -9,8 +9,8 @@
       "name": "compact-wise",
       "source": "./",
       "description": "Compacts by itself at the right moment and saves tokens: the model picks the moment, and in the middle of a task it writes its own handoff. For Claude Code, DeepSeek Harness and Pi.",
-      "homepage": "https://github.com/w21180239/compact-wise#readme",
-      "repository": "https://github.com/w21180239/compact-wise",
+      "homepage": "https://github.com/PettingFishV/compact-wise#readme",
+      "repository": "https://github.com/PettingFishV/compact-wise",
       "license": "MIT OR Apache-2.0",
       "keywords": ["compaction", "auto-compact", "context-window", "context-management", "handoff"]
     }

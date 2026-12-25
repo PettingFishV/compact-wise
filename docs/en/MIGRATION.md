@@ -62,7 +62,7 @@ Copy-Item ~/.pi/agent/self-compact/profile.json ~/.pi/agent/compact-wise/
 ```sh
 claude plugin uninstall self-compact@claude-code-self-compact
 claude plugin marketplace remove claude-code-self-compact
-claude plugin marketplace add w21180239/compact-wise
+claude plugin marketplace add PettingFishV/compact-wise
 claude plugin install compact-wise@compact-wise
 ```
 
@@ -90,7 +90,7 @@ CompactWise needs dsh 0.3.0-alpha.1 or later, and `dsh plugin` needs pnpm on `PA
 
 ```sh
 dsh plugin --profile <name> remove dsh-self-compact
-dsh plugin --profile <name> add github:w21180239/compact-wise
+dsh plugin --profile <name> add github:PettingFishV/compact-wise
 ```
 
 Do this for each profile. In its `cordis.patch.yml`, change `id: self-compact` to `id: compact-wise`, then restart dsh. Settings in a row that still has the old id are ignored.
@@ -108,7 +108,7 @@ An invalid value no longer stops the plugin from loading: the default is used an
 
 ```sh
 pi remove <old source>
-pi install git:github.com/w21180239/compact-wise
+pi install git:github.com/PettingFishV/compact-wise
 ```
 
 `pi list` shows the old source. If it is listed for a project, run `pi remove -l --approve <old source>` there. In `settings.json` rename the key `selfCompact` to `compact-wise`. All keys inside it keep their names, meanings and defaults, except that `language` now also names the chat language. Restart Pi.
@@ -127,7 +127,7 @@ Close all sessions, uninstall CompactWise as the [README](../../README.md#uninst
 
 | Host | Command |
 | --- | --- |
-| Claude Code | `claude plugin marketplace add w21180239/claude-code-self-compact`, then `claude plugin install self-compact@claude-code-self-compact` |
+| Claude Code | `claude plugin marketplace add PettingFishV/claude-code-self-compact`, then `claude plugin install self-compact@claude-code-self-compact` |
 | dsh | `dsh plugin --profile <name> install`. It installs what the restored `package.json` names |
 | Pi | `pi list` shows the restored source. If it is a local path, you are done. Otherwise run `pi install <that source>`. Another source would add a second copy, and Pi would not start |
 

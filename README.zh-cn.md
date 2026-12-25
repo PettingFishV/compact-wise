@@ -9,9 +9,9 @@
 [快速开始](#快速开始) · [会看到什么](#会看到什么) · [设置](#设置) · [隐私](#隐私) · [限制](#限制) · [文档](./docs/README.md) · [English](./README.md) | 简体中文
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat)](#许可证)
-[![CI](https://img.shields.io/github/actions/workflow/status/w21180239/compact-wise/ci.yml?branch=main&style=flat&label=CI)](https://github.com/w21180239/compact-wise/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/w21180239/compact-wise?include_prereleases&style=flat)](https://github.com/w21180239/compact-wise/releases)
-[![Stars](https://img.shields.io/github/stars/w21180239/compact-wise.svg?style=flat)](https://github.com/w21180239/compact-wise/stargazers)
+[![CI](https://img.shields.io/github/actions/workflow/status/PettingFishV/compact-wise/ci.yml?branch=main&style=flat&label=CI)](https://github.com/PettingFishV/compact-wise/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/PettingFishV/compact-wise?include_prereleases&style=flat)](https://github.com/PettingFishV/compact-wise/releases)
+[![Stars](https://img.shields.io/github/stars/PettingFishV/compact-wise.svg?style=flat)](https://github.com/PettingFishV/compact-wise/stargazers)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-tested%20on%202.1.357-D97757.svg?style=flat)](#环境要求)
 [![DeepSeek Harness](https://img.shields.io/badge/dsh-0.3-4D6BFE.svg?style=flat)](#环境要求)
 [![Pi](https://img.shields.io/badge/Pi-tested%20on%201.10.0-0E645C.svg?style=flat)](#环境要求)
@@ -60,7 +60,7 @@ P = 80k、模型价格比例常见时，三条线是 115k、150k 和 210k。安�
 ### Claude Code
 
 ```sh
-claude plugin marketplace add w21180239/compact-wise
+claude plugin marketplace add PettingFishV/compact-wise
 claude plugin install compact-wise@compact-wise
 ```
 
@@ -69,7 +69,7 @@ claude plugin install compact-wise@compact-wise
 ### dsh
 
 ```sh
-dsh plugin --profile <name> add github:w21180239/compact-wise
+dsh plugin --profile <name> add github:PettingFishV/compact-wise
 ```
 
 然后重启 dsh。
@@ -77,7 +77,7 @@ dsh plugin --profile <name> add github:w21180239/compact-wise
 ### Pi
 
 ```sh
-pi install git:github.com/w21180239/compact-wise
+pi install git:github.com/PettingFishV/compact-wise
 ```
 
 然后重启 Pi，或输入 `/reload`。
@@ -92,16 +92,16 @@ pi install git:github.com/w21180239/compact-wise
 
 | 宿主 | 带 tag 的来源 |
 | --- | --- |
-| Claude Code | `marketplace add` 里写 `w21180239/compact-wise@<tag>` |
-| dsh | `github:w21180239/compact-wise#<tag>` |
-| Pi | `git:github.com/w21180239/compact-wise@<tag>` |
+| Claude Code | `marketplace add` 里写 `PettingFishV/compact-wise@<tag>` |
+| dsh | `github:PettingFishV/compact-wise#<tag>` |
+| Pi | `git:github.com/PettingFishV/compact-wise@<tag>` |
 
 ### 从本地克隆安装
 
 适合宿主连不上 GitHub 的机器，或者要改代码时。`<path>` 是克隆目录的绝对路径：
 
 ```sh
-git clone https://github.com/w21180239/compact-wise.git
+git clone https://github.com/PettingFishV/compact-wise.git
 ```
 
 | 宿主 | 命令 |
@@ -220,7 +220,7 @@ dsh plugin --profile <name> remove compact-wise
 ```
 
 ```sh
-pi remove git:github.com/w21180239/compact-wise
+pi remove git:github.com/PettingFishV/compact-wise
 ```
 
 在 dsh 上，如果往 `cordis.patch.yml` 加过 `compact-wise` 那一行，也要删掉。数据目录会留着，需要时自己删。
